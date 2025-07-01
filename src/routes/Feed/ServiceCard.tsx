@@ -1,7 +1,6 @@
-import { CONFIG } from "site.config"
-import React from "react"
-import { AiFillCodeSandboxCircle } from "react-icons/ai"
 import styled from "@emotion/styled"
+import React from "react"
+import { CONFIG } from "site.config"
 import { Emoji } from "src/components/Emoji"
 
 const ServiceCard: React.FC = () => {
@@ -12,7 +11,7 @@ const ServiceCard: React.FC = () => {
         <Emoji>🌟</Emoji> Service
       </StyledTitle>
       <StyledWrapper>
-        {CONFIG.projects.map((project, idx) => (
+        {/* {CONFIG.projects.map((project, idx) => (
           <a
             key={idx}
             href={`${project.href}`}
@@ -22,7 +21,7 @@ const ServiceCard: React.FC = () => {
             <AiFillCodeSandboxCircle className="icon" />
             <div className="name">{project.name}</div>
           </a>
-        ))}
+        ))} */}
       </StyledWrapper>
     </>
   )
