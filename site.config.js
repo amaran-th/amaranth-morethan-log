@@ -18,7 +18,8 @@ const CONFIG = {
   blog: {
     title: "amaranth-log",
     description: "(구) 아마란스 꽃밭",
-    image: "/profile.png",
+    image:
+      "https://amaran-th.vercel.app/_next/image?url=%2Fprofile.png&w=3840&q=75",
     scheme: "light", // 'light' | 'dark' | 'system'
   },
   oldBlog: {
