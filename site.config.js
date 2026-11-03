@@ -30,11 +30,6 @@ const CONFIG = {
     image: "https://amaran-th.vercel.app/profile.png",
     scheme: "light", // 'light' | 'dark' | 'system'
   },
-  oldBlog: {
-    name: `아마란스 꽃밭`,
-    href: "https://amaran-th.github.io",
-    image: "/old-character.png",
-  },
   // CONFIG configration (required)
   link: "https://amaran-th.vercel.app",
   since: 2022,

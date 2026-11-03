@@ -8,7 +8,6 @@ import { FeedHeader } from "./FeedHeader"
 import Footer from "./Footer"
 import FriendCard from "./FriendCard"
 import MobileProfileCard from "./MobileProfileCard"
-import OldBlogCard from "./OldBlogCard"
 import PostList from "./PostList"
 import PinnedPosts from "./PostList/PinnedPosts"
 import Pagination from "./Pagination"
@@ -82,7 +81,6 @@ const Feed: React.FC<FeedProps> = ({
         <ProfileCard />
         <ServiceCard />
         <FriendCard />
-        <OldBlogCard />
         <div className="footer">
           <Footer />
         </div>

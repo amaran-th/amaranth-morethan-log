@@ -77,6 +77,7 @@ const StyledWrapper = styled.div`
       .bio {
         font-size: 1rem;
         line-height: 1.25rem;
+        word-break: keep-all;
       }
     }
   }
