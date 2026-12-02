@@ -1,7 +1,7 @@
 const CONFIG = {
   profile: {
     name: "amaranth",
-    image: "/profile.png",
+    image: "/profile.gif",
     role: "개발자",
     bio: "후회없는 오늘을 위해 최선을 다하자",
     email: "songsy405@naver.com",
@@ -27,7 +27,7 @@ const CONFIG = {
   blog: {
     title: "amaranth.log",
     description: "개발 기록",
-    image: "https://amaran-th.vercel.app/profile.png",
+    image: "https://amaran-th.vercel.app/Default.png",
     scheme: "light", // 'light' | 'dark' | 'system'
   },
   // CONFIG configration (required)
