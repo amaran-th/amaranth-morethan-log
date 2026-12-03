@@ -118,3 +118,63 @@ test("column lists are created together with their columns", async () => {
   assert.equal(calls.length, 1)
   assert.equal(calls[0].children[0].column_list.children.length, 2)
 })
+
+// A fake that keeps the created tree, like Notion: append returns only the
+// top-level ids, and list returns a block's children. It rejects a request
+// nested deeper than two levels, as Notion does.
+function treeApi() {
+  const children = new Map<string, string[]>()
+  const types = new Map<string, string>()
+  let n = 0
+  const depth = (b: any): number => {
+    const kids = b[b.type]?.children ?? []
+    return kids.length ? 1 + Math.max(...kids.map(depth)) : 0
+  }
+  const create = (parent: string, b: any): string => {
+    const id = `n${n++}`
+    types.set(id, b.type)
+    children.set(parent, [...(children.get(parent) ?? []), id])
+    for (const kid of b[b.type]?.children ?? []) create(id, kid)
+    return id
+  }
+  const api: any = {
+    blocks: {
+      children: {
+        append: async ({ block_id, children: kids }: any) => {
+          if (kids.length > 100) throw new Error("over 100 children")
+          for (const k of kids) if (depth(k) > 2) throw new Error("nested too deep")
+          for (const k of kids) if ((k[k.type]?.children ?? []).length > 100) throw new Error("over 100 inline children")
+          return { results: kids.map((k: any) => ({ id: create(block_id, k) })) }
+        },
+        list: async ({ block_id }: any) => ({ results: (children.get(block_id) ?? []).map((id) => ({ id })), has_more: false, next_cursor: null }),
+      },
+    },
+  }
+  const count = (id: string): number => (children.get(id) ?? []).reduce((s, c) => s + 1 + count(c), 0)
+  return { api, count, children, types }
+}
+
+test("columns holding nested blocks are created without exceeding the nesting limit", async () => {
+  const { api, count } = treeApi()
+  const run = createThrottle({ minIntervalMs: 0, sleep: noSleep })
+  const nested = { object: "block", type: "bulleted_list_item", bulleted_list_item: { rich_text: [], children: [para("deep", [para("deeper")])] } }
+  const columns = {
+    object: "block", type: "column_list",
+    column_list: { children: [
+      { object: "block", type: "column", column: { children: [nested] } },
+      { object: "block", type: "column", column: { children: [para("right")] } },
+    ] },
+  }
+  await appendBlocks(api, run, "page", [columns as any])
+  // column_list, 2 columns, bullet, deep, deeper, right
+  assert.equal(count("page"), 7)
+})
+
+test("a table with more than 100 rows is created in parts", async () => {
+  const { api, count } = treeApi()
+  const run = createThrottle({ minIntervalMs: 0, sleep: noSleep })
+  const row = { object: "block", type: "table_row", table_row: { cells: [[]] } }
+  const table = { object: "block", type: "table", table: { table_width: 1, has_column_header: false, has_row_header: false, children: Array(250).fill(row) } }
+  await appendBlocks(api, run, "page", [table as any])
+  assert.equal(count("page"), 251)
+})

@@ -35,7 +35,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm install -g @anthropic-ai/claude-code
+      - run: npm install -g @anthropic-ai/claude-code@2.1.330
       - name: Translate
         env:
           PAGE_ID: ${{ github.event.client_payload.pageId || inputs.pageId }}

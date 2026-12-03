@@ -75,3 +75,9 @@ test("revalidatePaths encodes each path and survives failures", async () => {
   assert.equal(urls.length, 2)
   assert.equal(urls[1], "https://s/api/revalidate?secret=x&path=%2Fen%2Fjava")
 })
+
+test("comment lists segments left without formatting", () => {
+  const body = formatComment([{ kind: "created", title: "A", koUrl: "k", enUrl: "e", fallbackSegments: 2 }], {})!
+  assert.match(body, /2/)
+  assert.match(body, /서식/)
+})

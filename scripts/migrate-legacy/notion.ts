@@ -48,39 +48,35 @@ export function createThrottle({
   }
 }
 
-// Tables must be created together with their rows and column lists with their
-// columns; every other block gets its children appended in a follow-up call,
-// which keeps each request within Notion's two-level nesting limit.
+// Notion accepts at most 100 children per request and two levels of nesting.
+// Tables must be created with their rows and column lists with their columns;
+// every other block is created bare and gets its children appended in a
+// follow-up call. A column list is created with its columns holding only
+// their first-level blocks (bare, at most 100); the rest of each column is
+// filled in afterwards through the ids Notion assigned.
 const INLINE_CHILDREN = new Set(["table", "column_list"])
+const MAX_CHILDREN = 100
 
 const childrenOf = (b: Block): Block[] => b[b.type]?.children ?? []
-
-function withoutChildren(b: Block): Block {
-  if (INLINE_CHILDREN.has(b.type) || !b[b.type]?.children) return b
-  const { children, ...rest } = b[b.type]
-  return { ...b, [b.type]: rest }
+const withChildren = (b: Block, children: Block[] | undefined): Block => {
+  const { children: _drop, ...rest } = b[b.type]
+  return { ...b, [b.type]: children ? { ...rest, children } : rest }
 }
 
-export async function appendBlocks(api: NotionApi, run: Run, parentId: string, blocks: Block[]): Promise<void> {
-  for (let i = 0; i < blocks.length; i += 100) {
-    const chunk = blocks.slice(i, i + 100)
-    const res = await run(
-      () => api.blocks.children.append({ block_id: parentId, children: chunk.map(withoutChildren) as any }),
-      { idempotent: false }
-    )
-    if (res.results.length !== chunk.length) {
-      throw new Error(`Notion returned ${res.results.length} blocks for ${chunk.length} appended`)
-    }
-    for (let j = 0; j < chunk.length; j++) {
-      const children = childrenOf(chunk[j])
-      if (children.length && !INLINE_CHILDREN.has(chunk[j].type)) {
-        await appendBlocks(api, run, res.results[j].id, children)
-      }
-    }
+function forCreate(b: Block): Block {
+  if (!b[b.type]?.children) return b
+  if (b.type === "table") return withChildren(b, childrenOf(b).slice(0, MAX_CHILDREN))
+  if (b.type === "column_list") {
+    return withChildren(b, childrenOf(b).map((col) => withChildren(col, childrenOf(col).slice(0, MAX_CHILDREN).map(bare))))
   }
+  return withChildren(b, undefined)
 }
 
-export async function clearChildren(api: NotionApi, run: Run, blockId: string): Promise<void> {
+// A block inside a column: tables keep their rows (Notion requires them), all
+// else is created without children.
+const bare = (b: Block): Block => (b.type === "table" ? forCreate(b) : b[b.type]?.children ? withChildren(b, undefined) : b)
+
+async function listChildIds(api: NotionApi, run: Run, blockId: string): Promise<string[]> {
   const ids: string[] = []
   let cursor: string | undefined
   do {
@@ -88,6 +84,46 @@ export async function clearChildren(api: NotionApi, run: Run, blockId: string): 
     ids.push(...res.results.map((b) => b.id))
     cursor = res.has_more ? res.next_cursor ?? undefined : undefined
   } while (cursor)
+  return ids
+}
+
+// Appends what forCreate left out of a block Notion just created as `id`.
+async function appendRest(api: NotionApi, run: Run, id: string, block: Block): Promise<void> {
+  const children = childrenOf(block)
+  if (!children.length) return
+  if (block.type === "table") {
+    if (children.length > MAX_CHILDREN) await appendBlocks(api, run, id, children.slice(MAX_CHILDREN))
+    return
+  }
+  if (block.type !== "column_list") return appendBlocks(api, run, id, children)
+  const columnIds = await listChildIds(api, run, id)
+  for (let c = 0; c < children.length; c++) {
+    const inColumn = childrenOf(children[c])
+    const created = inColumn.slice(0, MAX_CHILDREN)
+    const ids = await listChildIds(api, run, columnIds[c])
+    for (let k = 0; k < created.length; k++) {
+      if (created[k].type !== "table") await appendRest(api, run, ids[k], created[k])
+    }
+    if (inColumn.length > MAX_CHILDREN) await appendBlocks(api, run, columnIds[c], inColumn.slice(MAX_CHILDREN))
+  }
+}
+
+export async function appendBlocks(api: NotionApi, run: Run, parentId: string, blocks: Block[]): Promise<void> {
+  for (let i = 0; i < blocks.length; i += MAX_CHILDREN) {
+    const chunk = blocks.slice(i, i + MAX_CHILDREN)
+    const res = await run(
+      () => api.blocks.children.append({ block_id: parentId, children: chunk.map(forCreate) as any }),
+      { idempotent: false }
+    )
+    if (res.results.length !== chunk.length) {
+      throw new Error(`Notion returned ${res.results.length} blocks for ${chunk.length} appended`)
+    }
+    for (let j = 0; j < chunk.length; j++) await appendRest(api, run, res.results[j].id, chunk[j])
+  }
+}
+
+export async function clearChildren(api: NotionApi, run: Run, blockId: string): Promise<void> {
+  const ids = await listChildIds(api, run, blockId)
   for (const id of ids) await run(() => api.blocks.delete({ block_id: id }))
 }
 

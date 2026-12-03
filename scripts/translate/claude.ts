@@ -32,7 +32,10 @@ const SCHEMA = JSON.stringify({
   required: ["items"],
 })
 
-const USAGE_LIMIT = /usage limit|limit reached|rate limit|out of (extra )?usage/i
+// The subscription's usage limit, in the wordings Claude Code has used. A
+// temporary API rate limit (429) is not one of them: it is retried.
+const USAGE_LIMIT = /usage limit|limit reached|hit your (usage )?limit|out of (extra )?usage|limit (will )?resets?/i
+const TAGS = /<\/?(?:b|i|s|u|code)>|<a id=\d+>|<\/a>|<eq id=\d+\/>/g
 
 export const defaultExec: ClaudeExec = (args, stdin) =>
   new Promise((resolve) => {
@@ -108,44 +111,53 @@ function invalidIds(batch: Segment[], items: { id: string; text: string }[]): st
     .map((seg) => seg.id)
 }
 
+// Translates the segments in batches. A segment whose translation keeps
+// failing validation does not fail the post: it is used without formatting
+// tags, or left in Korean when no translation came back, and listed in
+// `fallbacks`. Errors running claude itself still fail after the retries.
 export async function translateSegments(
   segments: Segment[],
   opts: { exec?: ClaudeExec; maxChars?: number; retries?: number; model?: string } = {}
-): Promise<{ translations: Map<string, string>; usage: ClaudeUsage }> {
+): Promise<{ translations: Map<string, string>; usage: ClaudeUsage; fallbacks: string[] }> {
   const exec = opts.exec ?? defaultExec
   const retries = opts.retries ?? 2
   const model = opts.model ?? process.env.TRANSLATE_MODEL ?? "opus"
   const translations = new Map<string, string>()
+  const fallbacks: string[] = []
   const usage: ClaudeUsage = { inputTokens: 0, outputTokens: 0, calls: 0 }
-  if (!segments.length) return { translations, usage }
+  if (!segments.length) return { translations, usage, fallbacks }
 
   const args = ["-p", "--output-format", "json", "--json-schema", SCHEMA, "--model", model, "--tools", "", buildPrompt()]
 
   for (const batch of batches(segments, opts.maxChars ?? 8000)) {
+    let pending = batch
+    let answered = false
     let lastError: Error | null = null
-    let done = false
-    for (let attempt = 0; attempt <= retries && !done; attempt++) {
+    const latest = new Map<string, string>()
+    for (let attempt = 0; attempt <= retries && pending.length; attempt++) {
       let result: CallResult
+      usage.calls++
       try {
-        result = await callOnce(exec, args, batch)
+        result = await callOnce(exec, args, pending)
       } catch (err) {
         if (err instanceof UsageLimitError) throw err
         lastError = err as Error
         continue
-      } finally {
-        usage.calls++
       }
+      answered = true
       usage.inputTokens += result.usage.input
       usage.outputTokens += result.usage.output
-      const bad = invalidIds(batch, result.items)
-      if (bad.length) {
-        lastError = new Error(`translation validation failed: ${bad.join(", ")}`)
-        continue
-      }
-      for (const item of result.items) translations.set(item.id, item.text)
-      done = true
+      for (const item of result.items) latest.set(item.id, item.text)
+      const bad = new Set(invalidIds(pending, result.items))
+      for (const seg of pending) if (!bad.has(seg.id)) translations.set(seg.id, latest.get(seg.id)!)
+      pending = pending.filter((seg) => bad.has(seg.id))
     }
-    if (!done) throw lastError ?? new Error("translation failed")
+    if (!answered && lastError) throw lastError
+    for (const seg of pending) {
+      const text = latest.get(seg.id)
+      if (typeof text === "string") translations.set(seg.id, text.replace(TAGS, ""))
+      fallbacks.push(seg.id)
+    }
   }
-  return { translations, usage }
+  return { translations, usage, fallbacks }
 }

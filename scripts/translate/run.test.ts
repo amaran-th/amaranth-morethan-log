@@ -146,3 +146,29 @@ test("translateAll only takes public korean posts, newest first, up to the limit
   assert.equal(calls.create[0].source.id, "new")
   assert.equal(remaining, 1)
 })
+
+test("a Notion read failure fails only that post and the run continues", async () => {
+  const posts = [1, 2, 3].map((i) => post({ id: `k${i}`, slug: `s${i}`, title: `t${i}`, date: `2024-01-0${i}` }))
+  const { deps } = fakeDeps(posts, {
+    fetchTree: async (id) => {
+      if (id === "k2") throw new Error("notion 502")
+      return blocksOf(id) as any
+    },
+  })
+  const { results, remaining } = await translateAll(deps, { force: false, concurrency: 1 })
+  assert.deepEqual(results.map((r) => r.kind), ["created", "failed", "created"])
+  assert.match(results[1].error!, /notion 502/)
+  assert.equal(remaining, 0)
+})
+
+test("segments that fell back are counted in the result", async () => {
+  const { deps } = fakeDeps([post({})], {
+    translate: async (segments) => ({
+      translations: new Map(segments.map((s) => [s.id, s.text])),
+      usage: { inputTokens: 1, outputTokens: 1, calls: 1 },
+      fallbacks: ["b-모키토:rich_text"],
+    }),
+  })
+  const result: any = await translatePost(deps, "k1", { force: false, waitForPublic: false })
+  assert.equal(result.fallbackSegments, 1)
+})

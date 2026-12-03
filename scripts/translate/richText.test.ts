@@ -64,3 +64,14 @@ test("tagSignature ignores order but not counts", () => {
   assert.notEqual(tagSignature("<b>x</b>"), tagSignature("<b>x</b><b>z</b>"))
   assert.notEqual(tagSignature("<a id=0>x</a>"), tagSignature("<a id=1>x</a>"))
 })
+
+test("neighbouring items with the same formatting share one tag", () => {
+  const t = toTagged([txt("굵", { bold: true }), txt("게", { bold: true }), txt(" 보통")])
+  assert.equal(t.text, "<b>굵게</b> 보통")
+})
+
+test("neighbouring items with the same link share one link tag", () => {
+  const t = toTagged([txt("공식", {}, "https://d"), txt(" 문서", { bold: true }, "https://d")])
+  assert.equal(t.text, "<a id=0>공식<b> 문서</b></a>")
+  assert.deepEqual(t.links, ["https://d"])
+})

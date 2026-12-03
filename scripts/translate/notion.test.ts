@@ -132,6 +132,9 @@ test("overwriteEnglishPage clears the hash first, keeps the slug and writes the 
   assert.equal(last.slug, undefined)
   assert.equal(last.title.title[0].text.content, "Mockito 2")
   assert.equal(last.sourceHash.rich_text[0].text.content, "h2")
+  // tags, date and the rest follow the source on every overwrite
+  assert.deepEqual(last.tags.multi_select.map((t: any) => t.name), ["Java", "테스트"])
+  assert.equal(last.date.date.start, "2024-05-01")
 })
 
 test("ensureSchema adds only missing properties", async () => {

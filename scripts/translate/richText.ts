@@ -22,27 +22,58 @@ const MAX_CONTENT = 2000
 const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
 const unescape = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")
 
+type Run = { url: string | null; marks: string; content: string } | { equation: string }
+
+// Notion splits text into items wherever any attribute changes, colors
+// included. Colors are dropped here, so neighbouring items that now look the
+// same are merged; otherwise "<b>a</b><b>b</b>" invites the model to merge the
+// tags itself and the translation fails validation.
+function runsOf(rt: RichText): Run[] {
+  const runs: Run[] = []
+  for (const item of rt ?? []) {
+    if (item.type === "equation") {
+      runs.push({ equation: item.equation.expression })
+      continue
+    }
+    const url = (item.type === "text" ? item.text.link?.url : item.href) ?? null
+    const marks = MARKS.filter(([name]) => item.annotations?.[name]).map(([, tag]) => tag).join(",")
+    const content = item.type === "text" ? item.text.content : item.plain_text ?? ""
+    const last = runs[runs.length - 1]
+    if (last && "content" in last && last.url === url && last.marks === marks) last.content += content
+    else runs.push({ url, marks, content })
+  }
+  return runs
+}
+
 export function toTagged(rt: RichText): Tagged {
   const links: string[] = []
   const equations: string[] = []
   let text = ""
-  for (const item of rt ?? []) {
-    if (item.type === "equation") {
+  let openLink: string | null = null
+  const closeLink = () => {
+    if (openLink !== null) text += "</a>"
+    openLink = null
+  }
+  for (const run of runsOf(rt)) {
+    if ("equation" in run) {
+      closeLink()
       text += `<eq id=${equations.length}/>`
-      equations.push(item.equation.expression)
+      equations.push(run.equation)
       continue
     }
-    let piece = escape(item.type === "text" ? item.text.content : item.plain_text ?? "")
-    for (const [name, tag] of [...MARKS].reverse()) {
-      if (item.annotations?.[name]) piece = `<${tag}>${piece}</${tag}>`
+    if (run.url !== openLink) {
+      closeLink()
+      if (run.url) {
+        text += `<a id=${links.length}>`
+        links.push(run.url)
+        openLink = run.url
+      }
     }
-    const url = item.type === "text" ? item.text.link?.url : item.href
-    if (url) {
-      piece = `<a id=${links.length}>${piece}</a>`
-      links.push(url)
-    }
+    let piece = escape(run.content)
+    for (const tag of run.marks.split(",").filter(Boolean).reverse()) piece = `<${tag}>${piece}</${tag}>`
     text += piece
   }
+  closeLink()
   return { text, links, equations }
 }
 

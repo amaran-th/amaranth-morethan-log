@@ -11,6 +11,7 @@ export type PostResult = {
   usage?: ClaudeUsage
   error?: string
   skippedBlocks?: number
+  fallbackSegments?: number
 }
 
 const OWNER = "amaran-th"
@@ -34,6 +35,7 @@ export function formatComment(results: PostResult[], ctx: { runUrl?: string; rem
       lines.push(`- 사용량: 입력 ${n(r.usage.inputTokens)} · 출력 ${n(r.usage.outputTokens)} 토큰 (Claude Code 호출 ${r.usage.calls}회)`)
     }
     if (r.skippedBlocks) lines.push(`- 옮기지 못한 블록: ${r.skippedBlocks}개 (하위 페이지, 동기화 블록 등)`)
+    if (r.fallbackSegments) lines.push(`- 서식 없이 옮긴 문단: ${r.fallbackSegments}개 (번역 검증에 실패해 굵게·링크 등 서식을 빼거나 원문을 유지함)`)
     if (r.error) lines.push(`- 오류: ${r.error}`)
     lines.push("")
   }

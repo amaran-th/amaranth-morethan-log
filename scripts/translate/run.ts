@@ -16,7 +16,7 @@ export type Deps = {
   listPosts: () => Promise<DbPost[]>
   // withUploads: re-upload Notion-hosted files so the blocks can be copied.
   fetchTree: (id: string, withUploads: boolean) => Promise<SourceBlock[]>
-  translate: (segments: Segment[]) => Promise<{ translations: Map<string, string>; usage: ClaudeUsage }>
+  translate: (segments: Segment[]) => Promise<{ translations: Map<string, string>; usage: ClaudeUsage; fallbacks?: string[] }>
   createPage: (input: PageInput & { slug: string }) => Promise<string>
   overwritePage: (id: string, input: PageInput) => Promise<void>
   revalidate: (paths: string[]) => Promise<void>
@@ -51,20 +51,21 @@ export async function translatePost(
   }
   if (!isPublished(source)) return { kind: "skipped", title: source.title, reason: `not published (status ${source.status})` }
 
-  const posts = opts.posts ?? (await deps.listPosts())
-  const existing = posts.find((p) => p.lang === "en" && sameId(p.sourceId, source.id))
-  const blocks = await deps.fetchTree(source.id, false)
-  const hash = sourceHash({ title: source.title, summary: source.summary, blocks })
-  const action = decideAction({ existing, hash, force: opts.force })
-  if (opts.dryRun) return { kind: "skipped", title: source.title, reason: `dry run: would ${action}` }
-  if (action === "skip-unchanged") return { kind: "skipped", title: source.title, reason: "unchanged" }
-  if (action === "skip-manual-edit") {
-    return { kind: "skipped", title: source.title, reason: "english page was edited by hand; rerun with --force to overwrite" }
-  }
-
   const koUrl = `${deps.site}${pathOf("ko", source.slug)}`
   let usage: ClaudeUsage | undefined
+  // Any failure below ends this post only; a batch run goes on with the rest.
   try {
+    const posts = opts.posts ?? (await deps.listPosts())
+    const existing = posts.find((p) => p.lang === "en" && sameId(p.sourceId, source.id))
+    const blocks = await deps.fetchTree(source.id, false)
+    const hash = sourceHash({ title: source.title, summary: source.summary, blocks })
+    const action = decideAction({ existing, hash, force: opts.force })
+    if (opts.dryRun) return { kind: "skipped", title: source.title, reason: `dry run: would ${action}` }
+    if (action === "skip-unchanged") return { kind: "skipped", title: source.title, reason: "unchanged" }
+    if (action === "skip-manual-edit") {
+      return { kind: "skipped", title: source.title, reason: "english page was edited by hand; rerun with --force to overwrite" }
+    }
+
     const { segments, skipped } = extractSegments(blocks)
     const meta: Segment[] = [{ id: "__title", text: source.title }]
     if (source.summary.trim()) meta.push({ id: "__summary", text: source.summary })
@@ -97,6 +98,7 @@ export async function translatePost(
       enUrl: `${deps.site}${pathOf("en", slug)}`,
       usage,
       skippedBlocks: skipped.length,
+      fallbackSegments: result.fallbacks?.length ?? 0,
     }
   } catch (err) {
     if (err instanceof UsageLimitError) return { kind: "limit", title: source.title, koUrl, error: err.message }

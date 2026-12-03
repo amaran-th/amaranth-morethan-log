@@ -58,3 +58,10 @@ test("an English page without a hash is an unfinished write and is redone", () =
   assert.equal(decideAction({ existing: { sourceHash: "", translatedAt: undefined, lastEditedTime: "2026-12-03T11:00:00.000Z" }, hash: "h", force: false }), "update")
   assert.equal(decideAction({ existing: { ...ex("", "10:00", "10:30") }, hash: "h", force: false }), "update")
 })
+
+test("hash ignores the signed url of an uploaded callout icon", () => {
+  const callout = (url: string) => [{ id: "c1", type: "callout", callout: { rich_text: [], icon: { type: "file", file: { url, expiry_time: url } } } }]
+  const a = sourceHash({ title: "t", summary: "", blocks: callout("https://s3/a?sig=1") as any })
+  const b = sourceHash({ title: "t", summary: "", blocks: callout("https://s3/a?sig=2") as any })
+  assert.equal(a, b)
+})

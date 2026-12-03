@@ -88,15 +88,22 @@ async function main() {
 
   let results: PostResult[] = []
   let remaining: number | undefined
-  if (args.page) {
-    const result = await translatePost(deps, args.page, { force: args.force, waitForPublic: args.apply, dryRun: !args.apply })
-    if (result.kind === "skipped") console.log(`${result.title}: ${result.reason}`)
-    else results = [result]
-  } else {
-    const out = await translateAll(deps, { force: args.force, concurrency: args.concurrency, limit: args.limit, dryRun: !args.apply })
-    results = out.results
-    remaining = out.remaining
-    console.log(`\n완료 ${results.filter((r) => r.kind === "created" || r.kind === "updated").length}편, 실패 ${results.filter((r) => r.kind === "failed").length}편, 남은 글 ${remaining}편`)
+  // A failure outside any single post (reading the database, a missing page)
+  // still gets reported in the log issue.
+  try {
+    if (args.page) {
+      const result = await translatePost(deps, args.page, { force: args.force, waitForPublic: args.apply, dryRun: !args.apply })
+      if (result.kind === "skipped") console.log(`${result.title}: ${result.reason}`)
+      else results = [result]
+    } else {
+      const out = await translateAll(deps, { force: args.force, concurrency: args.concurrency, limit: args.limit, dryRun: !args.apply })
+      results = out.results
+      remaining = out.remaining
+      console.log(`\n완료 ${results.filter((r) => r.kind === "created" || r.kind === "updated").length}편, 실패 ${results.filter((r) => r.kind === "failed").length}편, 남은 글 ${remaining}편`)
+    }
+  } catch (err) {
+    console.error(err)
+    if (args.apply) results.push({ kind: "failed", title: args.page ? `페이지 ${args.page}` : "일괄 번역", koUrl: SITE, error: (err as Error).message })
   }
 
   for (const r of results) {

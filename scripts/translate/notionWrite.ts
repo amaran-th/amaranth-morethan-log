@@ -91,12 +91,15 @@ export async function createEnglishPage(
 // stay. The hash is cleared first so an interrupted run is redone.
 export async function overwriteEnglishPage(api: NotionApi, run: Run, pageId: string, input: EnglishContent): Promise<void> {
   await run(() => api.pages.update({ page_id: pageId, properties: { sourceHash: { rich_text: [] } } } as any))
+  // Tags, date and the rest follow the source, which may have changed them.
+  const copied = await mirrored(api, run, input.source, input.fetchFile)
   await clearChildren(api, run, pageId)
   await appendBlocks(api, run, pageId, input.blocks)
   await run(() =>
     api.pages.update({
       page_id: pageId,
       properties: {
+        ...copied,
         title: { title: richText(input.title) },
         summary: { rich_text: richText(input.summary) },
         // Also publishes a page whose first write was interrupted while Private.

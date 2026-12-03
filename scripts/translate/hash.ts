@@ -34,8 +34,9 @@ function canonical(value: any): any {
 // block id stands in for the file instead (replacing a file makes a new block).
 function stable(block: SourceBlock): any {
   const payload = block[block.type]
-  const replaced =
+  let replaced =
     MEDIA.has(block.type) && payload?.type === "file" ? { ...payload, file: { block: block.id } } : payload
+  if (payload?.icon?.type === "file") replaced = { ...replaced, icon: { type: "file", block: block.id } }
   return { ...block, [block.type]: replaced, children: (block.children ?? []).map(stable) }
 }
 
