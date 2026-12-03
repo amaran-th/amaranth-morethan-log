@@ -74,3 +74,19 @@ test("image caption is translated and image payload kept", () => {
   assert.equal(out[0].image.external.url, "https://x/y.png")
   assert.equal(out[0].image.caption[0].text.content, "Figure")
 })
+
+test("rebuild drops null fields the create API rejects", () => {
+  const block: any = { ...meta, id: "p1", type: "paragraph", paragraph: { rich_text: rt("a"), color: "default", icon: null } }
+  const out = rebuildBlocks([block], new Map())
+  assert.equal("icon" in out[0].paragraph, false)
+  assert.equal(out[0].paragraph.color, "default")
+})
+
+test("rebuild keeps only the fields the create API accepts", () => {
+  const t: any = table("t1", [["a"]])
+  t.table.merged_cells = []
+  const out = rebuildBlocks([t], new Map())
+  assert.deepEqual(Object.keys(out[0].table).sort(), ["children", "has_column_header", "has_row_header", "table_width"])
+  const heading: any = { ...meta, id: "h", type: "heading_2", heading_2: { rich_text: rt("h"), color: "default", is_toggleable: false, extra: 1 } }
+  assert.deepEqual(Object.keys(rebuildBlocks([heading], new Map())[0].heading_2).sort(), ["color", "is_toggleable", "rich_text"])
+})

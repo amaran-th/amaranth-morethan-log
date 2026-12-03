@@ -140,3 +140,19 @@ test("ensureSchema adds only missing properties", async () => {
   const added = Object.keys(calls.find((c) => c.op === "schema")!.args.properties).sort()
   assert.deepEqual(added, ["sourceHash", "sourceId", "translatedAt"])
 })
+
+test("createEnglishPage can publish with another status", async () => {
+  const { api, calls } = fakeApi()
+  await createEnglishPage(api, run, "db", {
+    source: parseDbPost(sourcePage), title: "M", summary: "S", slug: "m", hash: "h", blocks: [], publishStatus: "PublicOnDetail",
+  })
+  assert.equal(calls.at(-1)!.args.properties.status.select.name, "PublicOnDetail")
+})
+
+test("overwriteEnglishPage publishes the page, finishing an interrupted create", async () => {
+  const { api, calls } = fakeApi({ "en-1": [] })
+  await overwriteEnglishPage(api, run, "en-1", {
+    source: parseDbPost(sourcePage), title: "M", summary: "S", hash: "h", blocks: [], publishStatus: "PublicOnDetail",
+  })
+  assert.equal(calls.at(-1)!.args.properties.status.select.name, "PublicOnDetail")
+})

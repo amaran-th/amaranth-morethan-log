@@ -75,11 +75,50 @@ function rebuiltText(key: string, rt: RichText, translations: Map<string, string
   return fromTagged(translations.get(key) ?? tagged.text, tagged)
 }
 
+// Fields the create API accepts, per block type. Reads also return read-only
+// fields (table.merged_cells) and nulls for unset ones (paragraph.icon), which
+// the create API rejects.
+const PROSE_FIELDS = ["rich_text", "color"]
+const MEDIA_FIELDS = ["type", "external", "file_upload", "caption"]
+const CREATE_FIELDS: Record<string, string[]> = {
+  paragraph: PROSE_FIELDS,
+  heading_1: [...PROSE_FIELDS, "is_toggleable"],
+  heading_2: [...PROSE_FIELDS, "is_toggleable"],
+  heading_3: [...PROSE_FIELDS, "is_toggleable"],
+  bulleted_list_item: PROSE_FIELDS,
+  numbered_list_item: PROSE_FIELDS,
+  to_do: [...PROSE_FIELDS, "checked"],
+  toggle: PROSE_FIELDS,
+  quote: PROSE_FIELDS,
+  callout: [...PROSE_FIELDS, "icon"],
+  code: ["rich_text", "caption", "language"],
+  equation: ["expression"],
+  divider: [],
+  table_of_contents: ["color"],
+  table: ["table_width", "has_column_header", "has_row_header"],
+  table_row: ["cells"],
+  column_list: [],
+  column: ["width_ratio"],
+  bookmark: ["url", "caption"],
+  embed: ["url", "caption"],
+  image: MEDIA_FIELDS,
+  video: MEDIA_FIELDS,
+  file: [...MEDIA_FIELDS, "name"],
+  pdf: MEDIA_FIELDS,
+  audio: MEDIA_FIELDS,
+}
+
+function creatable(block: SourceBlock): any {
+  const payload = block[block.type] ?? {}
+  const fields = CREATE_FIELDS[block.type] ?? Object.keys(payload)
+  return Object.fromEntries(fields.filter((f) => payload[f] !== undefined && payload[f] !== null).map((f) => [f, payload[f]]))
+}
+
 export function rebuildBlocks(blocks: SourceBlock[], translations: Map<string, string>): Block[] {
   const out: Block[] = []
   for (const block of blocks) {
     if (SKIPPED.has(block.type)) continue
-    const payload: any = { ...(block[block.type] ?? {}) }
+    const payload = creatable(block)
     if (PROSE.has(block.type)) payload.rich_text = rebuiltText(`${block.id}:rich_text`, payload.rich_text, translations)
     if (block.type === "table_row") {
       payload.cells = payload.cells.map((cell: RichText, i: number) => rebuiltText(`${block.id}:cell:${i}`, cell, translations))

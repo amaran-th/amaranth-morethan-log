@@ -48,6 +48,7 @@ export type EnglishContent = {
   hash: string
   blocks: Block[]
   fetchFile?: FetchFile
+  publishStatus?: string
 }
 
 // The page stays Private until its content is complete; status, the hash and
@@ -80,7 +81,7 @@ export async function createEnglishPage(
   await run(() =>
     api.pages.update({
       page_id: page.id,
-      properties: { status: { select: { name: "Public" } }, ...finished(input.hash) },
+      properties: { status: { select: { name: input.publishStatus ?? "Public" } }, ...finished(input.hash) },
     } as any)
   )
   return page.id
@@ -98,6 +99,8 @@ export async function overwriteEnglishPage(api: NotionApi, run: Run, pageId: str
       properties: {
         title: { title: richText(input.title) },
         summary: { rich_text: richText(input.summary) },
+        // Also publishes a page whose first write was interrupted while Private.
+        status: { select: { name: input.publishStatus ?? "Public" } },
         ...finished(input.hash),
       },
     } as any)
