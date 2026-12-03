@@ -1,6 +1,7 @@
 import styled from "@emotion/styled"
 import Link from "next/link"
 import React from "react"
+import useLang from "src/hooks/useLang"
 import { FeedFilter, feedPath, pageWindow } from "src/libs/feed"
 
 type Props = {
@@ -10,12 +11,14 @@ type Props = {
 }
 
 const Pagination: React.FC<Props> = ({ filter, page, totalPages }) => {
+  const lang = useLang()
   if (totalPages <= 1) return null
+  const en = lang === "en"
   return (
-    <StyledWrapper aria-label="페이지 이동">
+    <StyledWrapper aria-label={en ? "Pages" : "페이지 이동"}>
       {page > 1 && (
-        <Link className="step" href={feedPath(filter, page - 1)} rel="prev">
-          ← 이전
+        <Link className="step" href={feedPath(filter, page - 1, lang)} rel="prev">
+          {en ? "← Prev" : "← 이전"}
         </Link>
       )}
       {pageWindow(page, totalPages).map((p, i) =>
@@ -26,7 +29,7 @@ const Pagination: React.FC<Props> = ({ filter, page, totalPages }) => {
         ) : (
           <Link
             key={p}
-            href={feedPath(filter, p)}
+            href={feedPath(filter, p, lang)}
             aria-current={p === page ? "page" : undefined}
             data-active={p === page}
           >
@@ -35,8 +38,8 @@ const Pagination: React.FC<Props> = ({ filter, page, totalPages }) => {
         )
       )}
       {page < totalPages && (
-        <Link className="step" href={feedPath(filter, page + 1)} rel="next">
-          다음 →
+        <Link className="step" href={feedPath(filter, page + 1, lang)} rel="next">
+          {en ? "Next →" : "다음 →"}
         </Link>
       )}
     </StyledWrapper>

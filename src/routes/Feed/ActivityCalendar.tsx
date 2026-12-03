@@ -2,17 +2,21 @@ import styled from "@emotion/styled"
 import Link from "next/link"
 import React, { useEffect, useMemo, useRef, useState } from "react"
 import { MdChevronLeft, MdChevronRight } from "react-icons/md"
-import { CONFIG } from "site.config"
 import { Emoji } from "src/components/Emoji"
 import { TPostCard } from "src/libs/feed"
 import { activityLevel, weekOfYear, weeklyActivity } from "src/libs/feed/activity"
 import { formatDate } from "src/libs/utils"
+import useLang from "src/hooks/useLang"
+import { dateLocale, postPath, searchIndexUrl } from "src/libs/i18n"
 
 type Props = {
   postDates: string[]
 }
 
-const MONTHS = ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월"]
+const MONTHS = {
+  ko: ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월"],
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+}
 const DAY = 24 * 60 * 60 * 1000
 const POPUP_WIDTH = 256
 const CLOSE_DELAY_MS = 150
@@ -35,6 +39,8 @@ type Popup = { week: number; count: number; left: number; top: number }
 // search index on first use. The popup stays open while the pointer is on it,
 // so its links can be clicked.
 const ActivityCalendar: React.FC<Props> = ({ postDates }) => {
+  const lang = useLang()
+  const en = lang === "en"
   const currentYear = new Date().getFullYear()
   const rows = useMemo(() => weeklyActivity(postDates, currentYear), [postDates, currentYear])
   const [year, setYear] = useState(currentYear)
@@ -52,7 +58,7 @@ const ActivityCalendar: React.FC<Props> = ({ postDates }) => {
   const loadIndex = () => {
     if (index || loading.current) return
     loading.current = true
-    fetch("/api/search-index")
+    fetch(searchIndexUrl(lang))
       .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
       .then(setIndex)
       .catch(() => setIndex([]))
@@ -89,7 +95,7 @@ const ActivityCalendar: React.FC<Props> = ({ postDates }) => {
           return d >= range.start && d <= range.end
         })
       : []
-  const monthStarts = MONTHS.map((_, m) =>
+  const monthStarts = MONTHS.ko.map((_, m) =>
     weekOfYear(`${row.year}-${String(m + 1).padStart(2, "0")}-01`)
   )
 
@@ -102,7 +108,7 @@ const ActivityCalendar: React.FC<Props> = ({ postDates }) => {
         <div className="year-nav">
           <button
             type="button"
-            aria-label="이전 해"
+            aria-label={en ? "Previous year" : "이전 해"}
             disabled={row.year <= oldest}
             onClick={() => changeYear(row.year - 1)}
           >
@@ -111,7 +117,7 @@ const ActivityCalendar: React.FC<Props> = ({ postDates }) => {
           <span className="year">{row.year}</span>
           <button
             type="button"
-            aria-label="다음 해"
+            aria-label={en ? "Next year" : "다음 해"}
             disabled={row.year >= currentYear}
             onClick={() => changeYear(row.year + 1)}
           >
@@ -124,7 +130,7 @@ const ActivityCalendar: React.FC<Props> = ({ postDates }) => {
           <div
             className="weeks"
             role="row"
-            aria-label={`${row.year}년 주별 글 수`}
+            aria-label={en ? `Posts per week in ${row.year}` : `${row.year}년 주별 글 수`}
             data-focused={popup !== null}
           >
             {row.weeks.map((count, week) => (
@@ -134,7 +140,7 @@ const ActivityCalendar: React.FC<Props> = ({ postDates }) => {
                 className="bar"
                 data-level={activityLevel(count)}
                 data-active={popup?.week === week}
-                aria-label={`${weekRange(row.year, week).start} 주, 글 ${count}개`}
+                aria-label={en ? `Week of ${weekRange(row.year, week).start}, ${count} posts` : `${weekRange(row.year, week).start} 주, 글 ${count}개`}
                 onMouseEnter={(e) => open(week, count, e.currentTarget)}
                 onMouseLeave={scheduleClose}
                 onFocus={(e) => open(week, count, e.currentTarget)}
@@ -146,7 +152,7 @@ const ActivityCalendar: React.FC<Props> = ({ postDates }) => {
             ))}
           </div>
           <div className="months">
-            {MONTHS.map((label, m) => (
+            {MONTHS[lang].map((label, m) => (
               <span key={label} style={{ gridColumnStart: monthStarts[m] + 1 }}>
                 {label}
               </span>
@@ -158,7 +164,7 @@ const ActivityCalendar: React.FC<Props> = ({ postDates }) => {
         <div
           className="popup"
           role="dialog"
-          aria-label={`${range.start} 주의 글`}
+          aria-label={en ? `Posts in the week of ${range.start}` : `${range.start} 주의 글`}
           style={{ left: popup.left, top: popup.top, width: POPUP_WIDTH }}
           onMouseEnter={cancelClose}
           onMouseLeave={scheduleClose}
@@ -166,14 +172,14 @@ const ActivityCalendar: React.FC<Props> = ({ postDates }) => {
           onBlur={scheduleClose}
         >
           <div className="popup-head">
-            {formatDate(range.start, CONFIG.lang)} ~ {formatDate(range.end, CONFIG.lang)}
+            {formatDate(range.start, dateLocale(lang))} ~ {formatDate(range.end, dateLocale(lang))}
           </div>
-          <div className="popup-label">글 목록 ({popup.count})</div>
-          {!index && <p className="muted">불러오는 중…</p>}
+          <div className="popup-label">{en ? "Posts" : "글 목록"} ({popup.count})</div>
+          {!index && <p className="muted">{en ? "Loading…" : "불러오는 중…"}</p>}
           <ul>
             {weekPosts.map((post) => (
               <li key={post.id}>
-                <Link href={`/${encodeURIComponent(post.slug)}`}>{post.title}</Link>
+                <Link href={postPath(lang, post.slug)}>{post.title}</Link>
               </li>
             ))}
           </ul>

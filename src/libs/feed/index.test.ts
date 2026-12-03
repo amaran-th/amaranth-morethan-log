@@ -90,3 +90,10 @@ test("feedPath nests a category under a tag or series", () => {
   )
   assert.equal(feedPath({ category: "💻 개발" }, 1), "/category/%EA%B0%9C%EB%B0%9C")
 })
+
+test("feedPath puts English lists under /en", () => {
+  assert.equal(feedPath({}, 1, "en"), "/en")
+  assert.equal(feedPath({}, 2, "en"), "/en/page/2")
+  assert.equal(feedPath({ tag: "테스트" }, 1, "en"), "/en/tag/%ED%85%8C%EC%8A%A4%ED%8A%B8")
+  assert.equal(feedPath({ series: "UX 개선안", category: "💻 개발" }, 2, "en"), "/en/series/UX%20%EA%B0%9C%EC%84%A0%EC%95%88/category/%EA%B0%9C%EB%B0%9C/page/2")
+})

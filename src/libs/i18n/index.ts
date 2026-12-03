@@ -50,6 +50,14 @@ export const postLang = (post: { lang?: string[] }): Lang =>
 export const postPath = (lang: Lang, slug: string): string =>
   lang === "en" ? `/en/${encodeURIComponent(slug)}` : `/${encodeURIComponent(slug)}`
 
+// Search and the activity calendar read every listed post of one language.
+export const searchIndexUrl = (lang: Lang): string => (lang === "en" ? "/api/search-index?lang=en" : "/api/search-index")
+
+const PROFILE_EN = { role: "Developer", bio: "Doing my best for a day with no regrets" }
+
+export const profileText = (lang: Lang): { role: string; bio: string } =>
+  lang === "en" ? PROFILE_EN : { role: CONFIG.profile.role, bio: CONFIG.profile.bio }
+
 export const dateLocale = (lang: Lang): string => (lang === "en" ? "en-US" : CONFIG.lang)
 
 // A Korean and an English post may share a slug, so the cached post is keyed by

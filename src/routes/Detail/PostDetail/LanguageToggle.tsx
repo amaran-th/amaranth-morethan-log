@@ -3,7 +3,7 @@ import Link from "next/link"
 import React from "react"
 import { Lang, postPath, t } from "src/libs/i18n"
 import { TAlternates } from "src/libs/i18n/translations"
-import Flag from "./Flag"
+import Flag from "src/components/Flag"
 
 type Props = {
   alternates: TAlternates | null

@@ -1,21 +1,23 @@
 import styled from "@emotion/styled"
 import Image from "next/image"
 import Link from "next/link"
-import { CONFIG } from "site.config"
 import { formatDate } from "src/libs/utils"
 import Category from "../../../components/Category"
 import Tag from "../../../components/Tag"
 import { TPostCard } from "src/libs/feed"
+import useLang from "src/hooks/useLang"
+import { dateLocale, postPath } from "src/libs/i18n"
 
 type Props = {
   data: TPostCard
 }
 
 const PostCard: React.FC<Props> = ({ data }) => {
+  const lang = useLang()
   const category = (data.category && data.category?.[0]) || undefined
 
   return (
-    <StyledWrapper href={`/${data.slug}`}>
+    <StyledWrapper href={postPath(lang, data.slug)}>
       <article>
         {category && (
           <div className="category">
@@ -44,7 +46,7 @@ const PostCard: React.FC<Props> = ({ data }) => {
             <div className="content">
               {formatDate(
                 data?.date?.start_date || data.createdTime,
-                CONFIG.lang
+                dateLocale(lang)
               )}
             </div>
           </div>

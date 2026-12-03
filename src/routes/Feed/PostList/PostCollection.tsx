@@ -2,10 +2,12 @@ import styled from "@emotion/styled"
 import Image from "next/image"
 import Link from "next/link"
 import React from "react"
-import { CONFIG } from "site.config"
 import { TPostCard, categorySlug } from "src/libs/feed"
 import { ViewMode } from "src/libs/feed/viewMode"
 import { formatDate } from "src/libs/utils"
+import useLang from "src/hooks/useLang"
+import { Lang, dateLocale, postPath } from "src/libs/i18n"
+import { label } from "src/libs/i18n/labels"
 import PostCard from "./PostCard"
 
 type Props = {
@@ -13,28 +15,28 @@ type Props = {
   view: ViewMode
 }
 
-const postHref = (post: TPostCard) => `/${encodeURIComponent(post.slug)}`
-const postDate = (post: TPostCard) => formatDate(post.date?.start_date || post.createdTime, CONFIG.lang)
+const postDate = (post: TPostCard, lang: Lang) => formatDate(post.date?.start_date || post.createdTime, dateLocale(lang))
 
 const Meta: React.FC<{ post: TPostCard; titleLines: number; showTags?: boolean }> = ({
   post,
   titleLines,
   showTags = false,
 }) => {
+  const lang = useLang()
   const category = post.category?.[0]
   return (
     <div className="meta">
-      {category && <p className="category">{categorySlug(category)}</p>}
+      {category && <p className="category">{categorySlug(label(lang, category))}</p>}
       <p className="title" style={{ WebkitLineClamp: titleLines }}>
         {post.title}
       </p>
       <div className="sub">
-        <span className="date">{postDate(post)}</span>
+        <span className="date">{postDate(post, lang)}</span>
         {/* Plain labels: the whole row is already a link to the post. */}
         {showTags &&
           post.tags?.map((tag) => (
             <span key={tag} className="tag">
-              {tag}
+              {label(lang, tag)}
             </span>
           ))}
       </div>
@@ -44,6 +46,8 @@ const Meta: React.FC<{ post: TPostCard; titleLines: number; showTags?: boolean }
 
 // Renders a page of posts as feed cards, a compact list, or a gallery grid.
 const PostCollection: React.FC<Props> = ({ posts, view }) => {
+  const lang = useLang()
+  const postHref = (post: TPostCard) => postPath(lang, post.slug)
   if (view === "feed") {
     return (
       <div className="my-2">

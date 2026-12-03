@@ -2,8 +2,9 @@ import Head from "next/head"
 import { CONFIG } from "site.config"
 import MetaConfig from "src/components/MetaConfig"
 import { categorySlug, feedPath } from "src/libs/feed"
-import { FeedProps } from "src/libs/feed/buildFeed"
 import Feed from "src/routes/Feed"
+import { FeedPageProps } from "src/routes/Feed/getFeedStaticProps"
+import { label } from "src/libs/i18n/labels"
 import { NextPageWithLayout } from "src/types"
 
 const websiteJsonLd = {
@@ -14,30 +15,41 @@ const websiteJsonLd = {
   url: `${CONFIG.link}/`,
 }
 
-function feedTitle({ filter, page }: FeedProps) {
+function feedTitle({ filter, page, lang }: FeedPageProps) {
+  const en = lang === "en"
   const parts = [
-    filter.tag && `#${filter.tag}`,
-    filter.series && `${filter.series} 시리즈`,
-    filter.category && categorySlug(filter.category),
+    filter.tag && `#${label(lang, filter.tag)}`,
+    filter.series && (en ? `${label(lang, filter.series)} series` : `${filter.series} 시리즈`),
+    filter.category && categorySlug(label(lang, filter.category)),
   ].filter(Boolean)
   const base = parts.length ? parts.join(" · ") : undefined
-  if (page > 1) return `${base ?? "전체 글"} - ${page}페이지`
+  if (page > 1) return en ? `${base ?? "All posts"} - Page ${page}` : `${base ?? "전체 글"} - ${page}페이지`
   return base ?? CONFIG.blog.title
 }
 
-const FeedPage: NextPageWithLayout<FeedProps> = (props) => {
-  const path = feedPath(props.filter, props.page)
-  const isHome = path === "/"
+// The two home pages are each other's translation; other lists are not paired.
+const HOME_ALTERNATES = [
+  { hreflang: "ko", href: `${CONFIG.link}/` },
+  { hreflang: "en", href: `${CONFIG.link}/en` },
+  { hreflang: "x-default", href: `${CONFIG.link}/` },
+]
+
+const FeedPage: NextPageWithLayout<FeedPageProps> = (props) => {
+  const en = props.lang === "en"
+  const path = feedPath(props.filter, props.page, props.lang)
+  const isHome = path === "/" || path === "/en"
   return (
     <>
       <MetaConfig
         title={feedTitle(props)}
-        description={CONFIG.blog.description}
+        description={en ? "Development notes" : CONFIG.blog.description}
         image={CONFIG.blog.image}
         type="website"
-        url={isHome ? CONFIG.link : `${CONFIG.link}${path}`}
+        url={path === "/" ? CONFIG.link : `${CONFIG.link}${path}`}
+        locale={en ? "en_US" : "ko_KR"}
+        alternates={isHome ? HOME_ALTERNATES : []}
       />
-      {isHome && (
+      {path === "/" && (
         <Head>
           <script
             type="application/ld+json"

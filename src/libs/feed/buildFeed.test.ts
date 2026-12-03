@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { buildFeed } from "./buildFeed"
+import { buildFeed, feedCounterpart } from "./buildFeed"
 
 const post = (n: number, over: object = {}) => ({
   id: `${n}`, slug: `p${n}`, title: `Post ${n}`, date: { start_date: "2024-01-01" }, createdTime: "",
@@ -97,4 +97,18 @@ test("a tag or series combines with a category, and category counts follow the t
     kind: "redirect",
     destination: "/tag/Spring/category/%EA%B0%9C%EB%B0%9C",
   })
+})
+
+test("an English list redirects within /en", () => {
+  const r = buildFeed(posts, { tag: "Java", page: "1" }, "en")
+  assert.deepEqual(r, { kind: "redirect", destination: "/en/tag/Java" })
+})
+
+test("feedCounterpart points at the same list in the other language, or its home", () => {
+  const ko = [post(1, { tags: ["Java", "테스트"] })] as any[]
+  const en = [post(2, { tags: ["Java"], lang: ["en"] })] as any[]
+  assert.equal(feedCounterpart(en, { tag: "Java" }, "en"), "/en/tag/Java")
+  assert.equal(feedCounterpart(en, { tag: "테스트" }, "en"), "/en")
+  assert.equal(feedCounterpart(ko, { page: "2" }, "ko"), "/")
+  assert.equal(feedCounterpart(ko, {}, "ko"), "/")
 })

@@ -2,21 +2,26 @@ import styled from "@emotion/styled"
 import React from "react"
 import { MdGridView, MdViewAgenda, MdViewList } from "react-icons/md"
 import { ViewMode } from "src/libs/feed/viewMode"
+import useLang from "src/hooks/useLang"
 
 type Props = {
   mode: ViewMode
   onChange: (mode: ViewMode) => void
 }
 
-const OPTIONS: { mode: ViewMode; label: string; Icon: typeof MdViewAgenda }[] = [
-  { mode: "feed", label: "피드로 보기", Icon: MdViewAgenda },
-  { mode: "list", label: "리스트로 보기", Icon: MdViewList },
-  { mode: "gallery", label: "갤러리로 보기", Icon: MdGridView },
+const OPTIONS: { mode: ViewMode; label: { ko: string; en: string }; Icon: typeof MdViewAgenda }[] = [
+  { mode: "feed", label: { ko: "피드로 보기", en: "Feed view" }, Icon: MdViewAgenda },
+  { mode: "list", label: { ko: "리스트로 보기", en: "List view" }, Icon: MdViewList },
+  { mode: "gallery", label: { ko: "갤러리로 보기", en: "Gallery view" }, Icon: MdGridView },
 ]
 
-const ViewToggle: React.FC<Props> = ({ mode, onChange }) => (
-  <StyledWrapper role="radiogroup" aria-label="보기 방식">
-    {OPTIONS.map(({ mode: value, label, Icon }) => (
+const ViewToggle: React.FC<Props> = ({ mode, onChange }) => {
+  const lang = useLang()
+  return (
+  <StyledWrapper role="radiogroup" aria-label={lang === "en" ? "View" : "보기 방식"}>
+    {OPTIONS.map(({ mode: value, label: labels, Icon }) => {
+      const label = labels[lang]
+      return (
       <button
         key={value}
         type="button"
@@ -29,9 +34,11 @@ const ViewToggle: React.FC<Props> = ({ mode, onChange }) => (
       >
         <Icon />
       </button>
-    ))}
+      )
+    })}
   </StyledWrapper>
-)
+  )
+}
 
 export default ViewToggle
 

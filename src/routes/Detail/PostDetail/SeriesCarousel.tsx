@@ -2,9 +2,11 @@ import styled from "@emotion/styled"
 import Link from "next/link"
 import React, { useEffect, useRef } from "react"
 import { MdChevronLeft, MdChevronRight } from "react-icons/md"
-import { CONFIG } from "site.config"
 import { TSeries } from "src/libs/feed/series"
 import { formatDate } from "src/libs/utils"
+import useLang from "src/hooks/useLang"
+import { dateLocale, postPath } from "src/libs/i18n"
+import { label } from "src/libs/i18n/labels"
 
 type Props = {
   series: TSeries
@@ -14,6 +16,9 @@ type Props = {
 // The current post's card is marked by colour and starts in view; arrows move
 // one card at a time.
 const SeriesCarousel: React.FC<Props> = ({ series }) => {
+  const lang = useLang()
+  const en = lang === "en"
+  const name = label(lang, series.name)
   const trackRef = useRef<HTMLOListElement>(null)
 
   useEffect(() => {
@@ -32,17 +37,17 @@ const SeriesCarousel: React.FC<Props> = ({ series }) => {
   }
 
   return (
-    <StyledWrapper aria-label={`${series.name} 시리즈`}>
+    <StyledWrapper aria-label={en ? `${name} series` : `${name} 시리즈`}>
       <div className="head">
-        <span className="name">📚 {series.name}</span>
+        <span className="name">📚 {name}</span>
         <span className="position">
           {series.index + 1} / {series.posts.length}
         </span>
         <div className="arrows">
-          <button type="button" aria-label="이전 카드" onClick={() => move(-1)}>
+          <button type="button" aria-label={en ? "Previous card" : "이전 카드"} onClick={() => move(-1)}>
             <MdChevronLeft />
           </button>
-          <button type="button" aria-label="다음 카드" onClick={() => move(1)}>
+          <button type="button" aria-label={en ? "Next card" : "다음 카드"} onClick={() => move(1)}>
             <MdChevronRight />
           </button>
         </div>
@@ -52,10 +57,10 @@ const SeriesCarousel: React.FC<Props> = ({ series }) => {
           const current = i === series.index
           return (
             <li key={post.slug} className="card" data-current={current}>
-              <Link href={`/${encodeURIComponent(post.slug)}`} aria-current={current ? "page" : undefined}>
-                <span className="order">{i + 1}편</span>
+              <Link href={postPath(lang, post.slug)} aria-current={current ? "page" : undefined}>
+                <span className="order">{en ? `Part ${i + 1}` : `${i + 1}편`}</span>
                 <span className="title">{post.title}</span>
-                <span className="date">{formatDate(post.date, CONFIG.lang)}</span>
+                <span className="date">{formatDate(post.date, dateLocale(lang))}</span>
               </Link>
             </li>
           )

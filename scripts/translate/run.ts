@@ -21,6 +21,9 @@ export type Deps = {
   overwritePage: (id: string, input: PageInput) => Promise<void>
   revalidate: (paths: string[]) => Promise<void>
   sleep: (ms: number) => Promise<void>
+  // English names of tags, categories and series (src/libs/i18n/labels.json).
+  labels?: () => Record<string, string>
+  saveLabels?: (entries: Record<string, string>) => void
   log: (msg: string) => void
 }
 
@@ -35,6 +38,14 @@ const pathOf = (lang: "ko" | "en", slug: string) =>
   lang === "en" ? `/en/${encodeURIComponent(slug)}` : `/${encodeURIComponent(slug)}`
 const sameId = (a?: string, b?: string) => !!a && !!b && a.replace(/-/g, "") === b.replace(/-/g, "")
 const isPublished = (p: DbPost) => p.status === "Public" && p.slug.trim() !== ""
+const LABEL_PREFIX = "__label:"
+const HANGUL = /[가-힣]/
+
+// The post's tags, category and series that still lack an English name.
+function missingLabels(source: DbPost, known: Record<string, string>): string[] {
+  const names = [...source.tags, source.category, source.series].filter((n): n is string => !!n)
+  return [...new Set(names)].filter((n) => HANGUL.test(n) && !known[n])
+}
 
 export async function translatePost(
   deps: Deps,
@@ -69,9 +80,17 @@ export async function translatePost(
     const { segments, skipped } = extractSegments(blocks)
     const meta: Segment[] = [{ id: "__title", text: source.title }]
     if (source.summary.trim()) meta.push({ id: "__summary", text: source.summary })
-    const result = await deps.translate([...meta, ...segments])
+    const labelNames = deps.labels ? missingLabels(source, deps.labels()) : []
+    const labelSegments = labelNames.map((name) => ({ id: `${LABEL_PREFIX}${name}`, text: name }))
+    const result = await deps.translate([...meta, ...labelSegments, ...segments])
     usage = result.usage
     const { translations } = result
+    const newLabels = Object.fromEntries(
+      labelNames.flatMap((name) => {
+        const en = translations.get(`${LABEL_PREFIX}${name}`)
+        return en ? [[name, en.trim()]] : []
+      })
+    )
     const input: PageInput = {
       source,
       title: translations.get("__title") ?? source.title,
@@ -90,6 +109,7 @@ export async function translatePost(
       taken.add(slug)
       await deps.createPage({ ...input, slug })
     }
+    if (Object.keys(newLabels).length) deps.saveLabels?.(newLabels)
     await deps.revalidate([pathOf("en", slug), pathOf("ko", source.slug), "/en", "/"])
     return {
       kind: existing ? "updated" : "created",

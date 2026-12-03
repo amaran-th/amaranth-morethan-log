@@ -1,7 +1,9 @@
 import styled from "@emotion/styled"
 import { useRouter } from "next/router"
 import React from "react"
+import useLang from "src/hooks/useLang"
 import { feedPath } from "src/libs/feed"
+import { label } from "src/libs/i18n/labels"
 
 type Props = {
   children: string
@@ -9,13 +11,14 @@ type Props = {
 
 const Tag: React.FC<Props> = ({ children }) => {
   const router = useRouter()
+  const lang = useLang()
 
   const handleClick = (value: string) => {
-    router.push(feedPath({ tag: value }, 1))
+    router.push(feedPath({ tag: value }, 1, lang))
   }
   return (
     <StyledWrapper onClick={() => handleClick(children)}>
-      {children}
+      {label(lang, children)}
     </StyledWrapper>
   )
 }

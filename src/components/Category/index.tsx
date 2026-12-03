@@ -4,7 +4,9 @@ import { COLOR_SET } from "./constants"
 import styled from "@emotion/styled"
 import { colors } from "src/styles"
 import { DEFAULT_CATEGORY } from "src/constants"
+import useLang from "src/hooks/useLang"
 import { feedPath } from "src/libs/feed"
+import { label } from "src/libs/i18n/labels"
 
 export const getColorClassByName = (name: string): string => {
   try {
@@ -26,10 +28,11 @@ type Props = {
 
 const Category: React.FC<Props> = ({ readOnly = false, children }) => {
   const router = useRouter()
+  const lang = useLang()
 
   const handleClick = (value: string) => {
     if (readOnly) return
-    router.push(value === DEFAULT_CATEGORY ? "/" : feedPath({ category: value }, 1))
+    router.push(feedPath(value === DEFAULT_CATEGORY ? {} : { category: value }, 1, lang))
   }
   return (
     <StyledWrapper
@@ -39,7 +42,7 @@ const Category: React.FC<Props> = ({ readOnly = false, children }) => {
         cursor: readOnly ? "default" : "pointer",
       }}
     >
-      {children}
+      {label(lang, children)}
     </StyledWrapper>
   )
 }

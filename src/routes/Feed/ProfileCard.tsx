@@ -2,12 +2,15 @@ import styled from "@emotion/styled"
 import Image from "next/image"
 import React from "react"
 import { CONFIG } from "site.config"
+import useLang from "src/hooks/useLang"
+import { profileText } from "src/libs/i18n"
 import { Emoji } from "src/components/Emoji"
 import ContactCard from "./ContactCard"
 
 type Props = {}
 
 const ProfileCard: React.FC<Props> = () => {
+  const profile = profileText(useLang())
   return (
     <StyledWrapper>
       <div className="title">
@@ -19,8 +22,8 @@ const ProfileCard: React.FC<Props> = () => {
         </div>
         <div className="mid">
           <div className="name">{CONFIG.profile.name}</div>
-          <div className="role">{CONFIG.profile.role}</div>
-          <div className="bio">{CONFIG.profile.bio}</div>
+          <div className="role">{profile.role}</div>
+          <div className="bio">{profile.bio}</div>
         </div>
         <ContactCard />
       </div>

@@ -8,7 +8,7 @@ import { findAdjacentPosts } from "src/libs/feed/adjacent"
 import { findSeries } from "src/libs/feed/series"
 import { slimRecordMap } from "src/libs/utils/notion/slimRecordMap"
 import { buildExcerpt, pickDescription } from "src/libs/utils/notion/excerpt"
-import { Lang, postQueryKey } from "src/libs/i18n"
+import { Lang, postPath, postQueryKey } from "src/libs/i18n"
 import { findAlternates, findSource } from "src/libs/i18n/translations"
 
 const detailFilter: FilterPostsOptions = {
@@ -47,12 +47,18 @@ export async function buildPostProps(lang: Lang, slug: string): Promise<GetStati
   const isPost = postDetail.type[0] === "Post"
   const listed = filterPosts(posts, { lang })
   const adjacent = isPost ? findAdjacentPosts(listed, postDetail) : {}
-  // Series pages exist only in Korean.
-  const seriesNav = isPost && lang === "ko" ? findSeries(listed, postDetail) : null
+  const seriesNav = isPost ? findSeries(listed, postDetail) : null
   // Both versions of a post share the Korean post's comment thread, which
   // utterances finds by the Korean title.
   const commentTerm =
     lang === "en" ? findSource(posts, postDetail)?.title ?? postDetail.title : postDetail.title
+
+  const alternates = findAlternates(posts, postDetail)
+  // The header's language switch: the translation, or the other home.
+  const counterpart = lang === "en" ? alternates?.ko : alternates?.en
+  const languageSwitch = counterpart
+    ? postPath(lang === "en" ? "ko" : "en", counterpart)
+    : lang === "en" ? "/" : "/en"
 
   await queryClient.prefetchQuery(postQueryKey(lang, slug), () => ({
     ...postDetail,
@@ -60,14 +66,14 @@ export async function buildPostProps(lang: Lang, slug: string): Promise<GetStati
     adjacent,
     seriesNav,
     language: lang,
-    alternates: findAlternates(posts, postDetail),
+    alternates,
     commentTerm,
     // Search results show this; stub or empty summaries get the post's opening.
     metaDescription: pickDescription(postDetail.summary, buildExcerpt(recordMap, postDetail.id)),
   }))
 
   return {
-    props: { dehydratedState: dehydrate(queryClient) },
+    props: { dehydratedState: dehydrate(queryClient), languageSwitch },
     revalidate: CONFIG.revalidateTime,
   }
 }

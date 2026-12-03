@@ -172,3 +172,29 @@ test("segments that fell back are counted in the result", async () => {
   const result: any = await translatePost(deps, "k1", { force: false, waitForPublic: false })
   assert.equal(result.fallbackSegments, 1)
 })
+
+test("names without an English label are translated with the post and saved", async () => {
+  const saved: Record<string, string>[] = []
+  let sent: string[] = []
+  const { deps } = fakeDeps([post({ tags: ["Java", "테스트", "새 태그"], category: "💻 개발", series: "새 시리즈" })], {
+    labels: () => ({ 테스트: "Testing" }),
+    saveLabels: (entries) => void saved.push(entries),
+    translate: async (segments) => {
+      sent = segments.map((s) => s.id)
+      return { translations: new Map(segments.map((s) => [s.id, `EN ${s.text}`])), usage: { inputTokens: 1, outputTokens: 1, calls: 1 } }
+    },
+  })
+  await translatePost(deps, "k1", { force: false, waitForPublic: false })
+  assert.deepEqual(sent.filter((id) => id.startsWith("__label:")), ["__label:새 태그", "__label:💻 개발", "__label:새 시리즈"])
+  assert.deepEqual(saved, [{ "새 태그": "EN 새 태그", "💻 개발": "EN 💻 개발", "새 시리즈": "EN 새 시리즈" }])
+})
+
+test("no label work when every name is known or has no Korean", async () => {
+  const saved: any[] = []
+  const { deps } = fakeDeps([post({ tags: ["Java"], category: "💻 개발" })], {
+    labels: () => ({ "💻 개발": "💻 Development" }),
+    saveLabels: (e) => void saved.push(e),
+  })
+  await translatePost(deps, "k1", { force: false, waitForPublic: false })
+  assert.equal(saved.length, 0)
+})

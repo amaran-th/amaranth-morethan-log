@@ -1,4 +1,5 @@
 import type { TPost } from "src/types"
+import type { Lang } from "src/libs/i18n"
 
 export const PAGE_SIZE = 12
 
@@ -23,15 +24,17 @@ export const resolveCategory = (categories: string[], slug: string) =>
   categories.find((c) => categorySlug(c).normalize("NFC") === slug.normalize("NFC"))
 
 // A category can narrow a tag or series list: /tag/Spring/category/개발.
-export function feedPath({ category, tag, series }: FeedFilter, page: number): string {
+// English lists mirror the Korean ones under /en.
+export function feedPath({ category, tag, series }: FeedFilter, page: number, lang: Lang = "ko"): string {
+  const prefix = lang === "en" ? "/en" : ""
   const scope = tag
     ? `/tag/${encodeURIComponent(tag)}`
     : series
       ? `/series/${encodeURIComponent(series)}`
       : ""
   const base = scope + (category ? `/category/${encodeURIComponent(categorySlug(category))}` : "")
-  if (page > 1) return `${base}/page/${page}`
-  return base || "/"
+  if (page > 1) return `${prefix}${base}/page/${page}`
+  return prefix + base || "/"
 }
 
 // "/page/02" or "/page/1.5" must 404 rather than duplicate a real page.

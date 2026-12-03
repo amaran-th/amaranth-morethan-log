@@ -1,4 +1,5 @@
 import type { TCategories, TPost, TTags } from "src/types"
+import type { Lang } from "src/libs/i18n"
 import { DEFAULT_CATEGORY } from "../../constants"
 import { FeedFilter, TPostCard, feedPath, paginate, parsePage, resolveCategory, toCard } from "./index"
 
@@ -29,7 +30,7 @@ function count(values: (string[] | undefined)[]) {
 }
 
 // `posts` are the publicly listed posts, newest first.
-export function buildFeed(posts: TPost[], params: FeedParams): FeedResult {
+export function buildFeed(posts: TPost[], params: FeedParams, lang: Lang = "ko"): FeedResult {
   const allCategories = count(posts.map((p) => p.category))
   const tags = count(posts.map((p) => p.tags))
   const series = count(posts.map((p) => p.series))
@@ -49,7 +50,7 @@ export function buildFeed(posts: TPost[], params: FeedParams): FeedResult {
     filter = { ...filter, category }
   }
 
-  if (params.page === "1") return { kind: "redirect", destination: feedPath(filter, 1) }
+  if (params.page === "1") return { kind: "redirect", destination: feedPath(filter, 1, lang) }
   const page = parsePage(params.page)
   if (!page) return { kind: "notFound" }
 
@@ -76,4 +77,13 @@ export function buildFeed(posts: TPost[], params: FeedParams): FeedResult {
       postDates: posts.map((p) => (p.date?.start_date || new Date(p.createdTime).toISOString()).slice(0, 10)),
     },
   }
+}
+
+// Where the language switch leads from a list page: the same list in `lang`
+// (whose posts are `posts`) when it exists there, else that language's home.
+export function feedCounterpart(posts: TPost[], params: FeedParams, lang: Lang): string {
+  const result = buildFeed(posts, params, lang)
+  if (result.kind === "redirect") return result.destination
+  if (result.kind === "notFound") return feedPath({}, 1, lang)
+  return feedPath(result.props.filter, result.props.page, lang)
 }

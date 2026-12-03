@@ -10,6 +10,8 @@ import { formatComment, postComment, type PostResult } from "./notify"
 import { revalidatePaths } from "./revalidate"
 import { translateAll, translatePost, type Deps } from "./run"
 
+const LABELS_FILE = path.join(__dirname, "../../src/libs/i18n/labels.json")
+
 // Usage:
 //   npm run translate -- --page <id> [--apply] [--force]
 //   npm run translate -- --all [--apply] [--force] [--limit N] [--concurrency N]
@@ -83,6 +85,13 @@ async function main() {
       await revalidatePaths(paths, { site: SITE, secret })
     },
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+    labels: () => JSON.parse(fs.readFileSync(LABELS_FILE, "utf8")),
+    saveLabels: (entries) => {
+      const merged = { ...JSON.parse(fs.readFileSync(LABELS_FILE, "utf8")), ...entries }
+      const sorted = Object.fromEntries(Object.entries(merged).sort(([a], [b]) => a.localeCompare(b)))
+      fs.writeFileSync(LABELS_FILE, `${JSON.stringify(sorted, null, 2)}\n`)
+      console.log(`new English names: ${Object.entries(entries).map(([k, v]) => `${k} → ${v}`).join(", ")}`)
+    },
     log: (msg) => console.log(msg),
   }
 

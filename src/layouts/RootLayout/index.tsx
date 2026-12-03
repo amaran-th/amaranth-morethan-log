@@ -42,9 +42,10 @@ import "prismjs/components/prism-go.js"
 
 type Props = {
   children: ReactNode
+  languageSwitch?: string
 }
 
-const RootLayout = ({ children }: Props) => {
+const RootLayout = ({ children, languageSwitch }: Props) => {
   const [scheme] = useScheme()
   useGtagEffect()
   useEffect(() => {
@@ -56,7 +57,7 @@ const RootLayout = ({ children }: Props) => {
       <Scripts />
       {/* // TODO: replace react query */}
       {/* {metaConfig.type !== "Paper" && <Header />} */}
-      <Header fullWidth={false} />
+      <Header fullWidth={false} languageSwitch={languageSwitch} />
       <StyledMain>{children}</StyledMain>
     </ThemeProvider>
   )

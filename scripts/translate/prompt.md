@@ -13,5 +13,6 @@ Rules:
 - When a sentence relies on context only Korean readers would know (a Korean program, company, idiom or exam), keep the meaning and add a short explanation in parentheses the first time it appears.
 - A segment that is already English, or is only a name, code or a number, comes back unchanged.
 - Titles use title case.
+- Segments whose id starts with `__label:` are names of the blog's tags, categories or series. Give a short English name in title case, as a menu label, with no explanation. Keep a leading emoji.
 
 Glossary (Korean → English):

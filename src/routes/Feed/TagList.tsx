@@ -2,7 +2,9 @@ import styled from "@emotion/styled"
 import Link from "next/link"
 import React from "react"
 import { Emoji } from "src/components/Emoji"
+import useLang from "src/hooks/useLang"
 import { feedPath } from "src/libs/feed"
+import { label } from "src/libs/i18n/labels"
 import { TTags } from "src/types"
 
 type Props = {
@@ -12,6 +14,7 @@ type Props = {
 }
 
 const TagList: React.FC<Props> = ({ tags: data, current: currentTag, category }) => {
+  const lang = useLang()
   return (
     <StyledWrapper>
       <div className="top">
@@ -23,9 +26,9 @@ const TagList: React.FC<Props> = ({ tags: data, current: currentTag, category })
             key={key}
             data-active={key === currentTag}
             // Keeps the chosen category; clicking the active tag clears the tag.
-            href={feedPath({ tag: key === currentTag ? undefined : key, category }, 1)}
+            href={feedPath({ tag: key === currentTag ? undefined : key, category }, 1, lang)}
           >
-            {key}
+            {label(lang, key)}
           </Link>
         ))}
       </div>

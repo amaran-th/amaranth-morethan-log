@@ -27,8 +27,7 @@ const PostHeader: React.FC<Props> = ({ data }) => {
             </div>
           </div>
           <div className="mid">
-            {/* Tag pages exist only in Korean. */}
-            {data.tags && data.language === "ko" && (
+            {data.tags && (
               <div className="tags">
                 {data.tags.map((tag: string) => (
                   <Tag key={tag}>{tag}</Tag>

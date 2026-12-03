@@ -19,8 +19,7 @@ const PostDetail: React.FC<Props> = () => {
 
   if (!data) return null
 
-  // Category and series pages exist only in Korean.
-  const category = (data.language === "ko" && data.category?.[0]) || undefined
+  const category = data.category?.[0] || undefined
 
   const showToc = data.type[0] === "Post" && toc.length >= 2
 

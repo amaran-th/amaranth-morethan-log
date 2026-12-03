@@ -4,7 +4,9 @@ import React from "react"
 import { MdExpandMore } from "react-icons/md"
 import { DEFAULT_CATEGORY } from "src/constants"
 import useDropdown from "src/hooks/useDropdown"
+import useLang from "src/hooks/useLang"
 import { FeedFilter, feedPath } from "src/libs/feed"
+import { label } from "src/libs/i18n/labels"
 import { TCategories } from "src/types"
 
 type Props = {
@@ -14,6 +16,7 @@ type Props = {
 
 const CategorySelect: React.FC<Props> = ({ categories: data, filter }) => {
   const [dropdownRef, opened, handleOpen] = useDropdown()
+  const lang = useLang()
 
   // Shows the category only; tag and series filters live in the sidebar.
   const currentCategory = filter.category ?? DEFAULT_CATEGORY
@@ -21,7 +24,7 @@ const CategorySelect: React.FC<Props> = ({ categories: data, filter }) => {
   return (
     <StyledWrapper>
       <div ref={dropdownRef} className="wrapper" onClick={handleOpen}>
-        {currentCategory} <MdExpandMore />
+        {label(lang, currentCategory)} <MdExpandMore />
       </div>
       {opened && (
         <div className="content">
@@ -32,10 +35,11 @@ const CategorySelect: React.FC<Props> = ({ categories: data, filter }) => {
               // Keeps the current tag or series and swaps only the category.
               href={feedPath(
                 { tag: filter.tag, series: filter.series, category: key === DEFAULT_CATEGORY ? undefined : key },
-                1
+                1,
+                lang
               )}
             >
-              {`${key} (${data[key]})`}
+              {`${label(lang, key)} (${data[key]})`}
             </Link>
           ))}
         </div>

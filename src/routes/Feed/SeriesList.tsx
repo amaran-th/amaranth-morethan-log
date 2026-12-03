@@ -2,7 +2,9 @@ import styled from "@emotion/styled"
 import Link from "next/link"
 import React from "react"
 import { Emoji } from "src/components/Emoji"
+import useLang from "src/hooks/useLang"
 import { feedPath } from "src/libs/feed"
+import { label } from "src/libs/i18n/labels"
 
 type Props = {
   series: Record<string, number>
@@ -13,6 +15,7 @@ type Props = {
 // Series names with their post counts; each links to the series' list page,
 // keeping the chosen category. Clicking the active series clears it.
 const SeriesList: React.FC<Props> = ({ series, current, category }) => {
+  const lang = useLang()
   const names = Object.keys(series).sort((a, b) => series[b] - series[a] || a.localeCompare(b))
   if (!names.length) return null
   return (
@@ -24,10 +27,10 @@ const SeriesList: React.FC<Props> = ({ series, current, category }) => {
         {names.map((name) => (
           <li key={name}>
             <Link
-              href={feedPath({ series: name === current ? undefined : name, category }, 1)}
+              href={feedPath({ series: name === current ? undefined : name, category }, 1, lang)}
               data-active={name === current}
             >
-              <span className="name">{name}</span>
+              <span className="name">{label(lang, name)}</span>
               <span className="count">{series[name]}</span>
             </Link>
           </li>

@@ -1,15 +1,17 @@
 import styled from "@emotion/styled"
 import React, { InputHTMLAttributes } from "react"
 import { MdSearch } from "react-icons/md"
+import useLang from "src/hooks/useLang"
 
 interface Props extends InputHTMLAttributes<HTMLInputElement> {}
 
 // Compact search field that sits at the right end of the list header row.
 const SearchInput: React.FC<Props> = ({ ...props }) => {
+  const lang = useLang()
   return (
     <StyledWrapper>
       <MdSearch className="icon" aria-hidden />
-      <input type="search" placeholder="Search" aria-label="글 검색" {...props} />
+      <input type="search" placeholder="Search" aria-label={lang === "en" ? "Search posts" : "글 검색"} {...props} />
     </StyledWrapper>
   )
 }

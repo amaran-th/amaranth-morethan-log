@@ -1,19 +1,22 @@
 import styled from "@emotion/styled"
 import { zIndexes } from "src/styles/zIndexes"
+import LanguageSwitch from "./LanguageSwitch"
 import Logo from "./Logo"
 import NavBar from "./NavBar"
 import ThemeToggle from "./ThemeToggle"
 
 type Props = {
   fullWidth: boolean
+  languageSwitch?: string
 }
 
-const Header: React.FC<Props> = ({ fullWidth }) => {
+const Header: React.FC<Props> = ({ fullWidth, languageSwitch }) => {
   return (
     <StyledWrapper>
       <div data-full-width={fullWidth} className="container">
         <Logo />
         <div className="nav">
+          <LanguageSwitch href={languageSwitch} />
           <ThemeToggle />
           <NavBar />
         </div>
