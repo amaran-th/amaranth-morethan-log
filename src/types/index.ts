@@ -36,6 +36,8 @@ export type TPost = {
   createdTime: string
   fullWidth: boolean
   thumbnail?: string
+  lang?: string[]
+  sourceId?: string
 }
 
 export type PostDetail = TPost & {
