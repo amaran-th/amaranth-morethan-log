@@ -12,6 +12,9 @@ export function decideAction(input: {
   const { existing, hash, force } = input
   if (!existing) return "create"
   if (existing.sourceHash === hash) return "skip-unchanged"
+  // The hash is written last; without one the previous write never finished,
+  // so the page holds nothing a person needs protected.
+  if (!existing.sourceHash) return "update"
   if (!force && existing.translatedAt) {
     const edited = Date.parse(existing.lastEditedTime) - Date.parse(existing.translatedAt)
     if (edited > MANUAL_EDIT_MARGIN_MS) return "skip-manual-edit"

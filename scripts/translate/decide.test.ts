@@ -53,3 +53,8 @@ test("decideAction", () => {
   assert.equal(decideAction({ existing: ex("old", "10:00", "10:30"), hash: "h", force: false }), "skip-manual-edit")
   assert.equal(decideAction({ existing: ex("old", "10:00", "10:30"), hash: "h", force: true }), "update")
 })
+
+test("an English page without a hash is an unfinished write and is redone", () => {
+  assert.equal(decideAction({ existing: { sourceHash: "", translatedAt: undefined, lastEditedTime: "2026-12-03T11:00:00.000Z" }, hash: "h", force: false }), "update")
+  assert.equal(decideAction({ existing: { ...ex("", "10:00", "10:30") }, hash: "h", force: false }), "update")
+})

@@ -103,3 +103,18 @@ test("appendBlocks marks its appends as non-idempotent", async () => {
   await appendBlocks(api, run, "page", [para("a", [para("b")])])
   assert.deepEqual(seen, [false, false])
 })
+
+test("column lists are created together with their columns", async () => {
+  const { api, calls } = fakeApi()
+  const run = createThrottle({ minIntervalMs: 0, sleep: noSleep })
+  const columns = {
+    object: "block", type: "column_list",
+    column_list: { children: [
+      { object: "block", type: "column", column: { children: [para("left")] } },
+      { object: "block", type: "column", column: { children: [para("right")] } },
+    ] },
+  }
+  await appendBlocks(api, run, "page", [columns as any])
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].children[0].column_list.children.length, 2)
+})

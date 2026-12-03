@@ -48,10 +48,10 @@ export function createThrottle({
   }
 }
 
-// Tables must be created together with their rows; every other block gets its
-// children appended in a follow-up call, which keeps each request within
-// Notion's two-level nesting limit.
-const INLINE_CHILDREN = new Set(["table"])
+// Tables must be created together with their rows and column lists with their
+// columns; every other block gets its children appended in a follow-up call,
+// which keeps each request within Notion's two-level nesting limit.
+const INLINE_CHILDREN = new Set(["table", "column_list"])
 
 const childrenOf = (b: Block): Block[] => b[b.type]?.children ?? []
 
