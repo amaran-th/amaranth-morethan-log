@@ -3,8 +3,10 @@ import { CONFIG } from "site.config"
 
 class MyDocument extends Document {
   render() {
+    // English posts live under /en; everything else is Korean.
+    const lang = this.props.__NEXT_DATA__.page.startsWith("/en") ? "en" : CONFIG.lang
     return (
-      <Html lang={CONFIG.lang}>
+      <Html lang={lang}>
         <Head>
           <link rel="icon" href="/favicon.ico?v=4" sizes="16x16 32x32 48x48" />
           <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=4" />

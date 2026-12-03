@@ -19,12 +19,14 @@ const Utterances: React.FC<Props> = ({ issueTerm }) => {
     script.setAttribute("src", "https://utteranc.es/client.js")
     script.setAttribute("crossorigin", "anonymous")
     script.setAttribute("async", `true`)
-    script.setAttribute("issue-term", issueTerm)
-    script.setAttribute("theme", theme)
     const config: Record<string, string> = CONFIG.utterances.config
     Object.keys(config).forEach((key) => {
       script.setAttribute(key, config[key])
     })
+    // The issue is found by the Korean post's title, so a translation shares
+    // its original's thread.
+    script.setAttribute("issue-term", issueTerm)
+    script.setAttribute("theme", theme)
     // utterances' client.js inserts its iframe next to its own <script> tag
     // once it runs. If cleanup detaches a script that is still loading (theme
     // settling after mount, or moving to another post), it throws "The element

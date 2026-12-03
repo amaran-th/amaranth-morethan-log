@@ -1,29 +1,30 @@
 import styled from "@emotion/styled"
 import Link from "next/link"
 import React from "react"
-import { CONFIG } from "site.config"
 import { TAdjacentPost, TAdjacentPosts } from "src/libs/feed/adjacent"
 import { formatDate } from "src/libs/utils"
+import { Lang, dateLocale, postPath, t } from "src/libs/i18n"
 
 type Props = {
   adjacent?: TAdjacentPosts
+  lang: Lang
 }
 
-const Row: React.FC<{ label: string; post: TAdjacentPost; rel: "prev" | "next" }> = ({ label, post, rel }) => (
-  <Link className="row" href={`/${encodeURIComponent(post.slug)}`} rel={rel}>
+const Row: React.FC<{ label: string; post: TAdjacentPost; rel: "prev" | "next"; lang: Lang }> = ({ label, post, rel, lang }) => (
+  <Link className="row" href={postPath(lang, post.slug)} rel={rel}>
     <span className="label">{label}</span>
     <span className="title">{post.title}</span>
-    <span className="date">{formatDate(post.date, CONFIG.lang)}</span>
+    <span className="date">{formatDate(post.date, dateLocale(lang))}</span>
   </Link>
 )
 
 // Older/newer post links shown under the comments, Tistory style.
-const PostNavigation: React.FC<Props> = ({ adjacent }) => {
+const PostNavigation: React.FC<Props> = ({ adjacent, lang }) => {
   if (!adjacent?.prev && !adjacent?.next) return null
   return (
-    <StyledWrapper aria-label="이전 글, 다음 글">
-      {adjacent.prev && <Row label="이전 글" post={adjacent.prev} rel="prev" />}
-      {adjacent.next && <Row label="다음 글" post={adjacent.next} rel="next" />}
+    <StyledWrapper aria-label={t(lang, "adjacentNav")}>
+      {adjacent.prev && <Row label={t(lang, "prev")} post={adjacent.prev} rel="prev" lang={lang} />}
+      {adjacent.next && <Row label={t(lang, "next")} post={adjacent.next} rel="next" lang={lang} />}
     </StyledWrapper>
   )
 }

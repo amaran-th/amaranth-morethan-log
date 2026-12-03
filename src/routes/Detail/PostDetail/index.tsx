@@ -19,7 +19,8 @@ const PostDetail: React.FC<Props> = () => {
 
   if (!data) return null
 
-  const category = (data.category && data.category?.[0]) || undefined
+  // Category and series pages exist only in Korean.
+  const category = (data.language === "ko" && data.category?.[0]) || undefined
 
   const showToc = data.type[0] === "Post" && toc.length >= 2
 
@@ -27,7 +28,7 @@ const PostDetail: React.FC<Props> = () => {
     <StyledWrapper data-toc={showToc}>
       {showToc && (
         <aside className="toc">
-          <TableOfContents items={toc} />
+          <TableOfContents items={toc} lang={data.language} />
         </aside>
       )}
       <article>
@@ -47,7 +48,7 @@ const PostDetail: React.FC<Props> = () => {
             <Footer />
             <CommentBox data={data} />
             {data.seriesNav && <SeriesCarousel series={data.seriesNav} />}
-            <PostNavigation adjacent={data.adjacent} />
+            <PostNavigation adjacent={data.adjacent} lang={data.language} />
           </>
         )}
       </article>

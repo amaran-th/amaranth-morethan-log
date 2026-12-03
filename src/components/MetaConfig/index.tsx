@@ -9,9 +9,11 @@ export type MetaConfigProps = {
   image?: string
   url: string
   canonical?: boolean
+  locale?: "ko_KR" | "en_US"
+  alternates?: { hreflang: string; href: string }[]
 }
 
-const MetaConfig: React.FC<MetaConfigProps> = ({ canonical = true, ...props }) => {
+const MetaConfig: React.FC<MetaConfigProps> = ({ canonical = true, locale = "ko_KR", alternates = [], ...props }) => {
   const documentTitle =
     props.title === CONFIG.blog.title
       ? props.title
@@ -24,13 +26,16 @@ const MetaConfig: React.FC<MetaConfigProps> = ({ canonical = true, ...props }) =
       <meta charSet="UTF-8" />
       <meta name="description" content={props.description} />
       {canonical && <link rel="canonical" href={props.url} />}
+      {alternates.map((link) => (
+        <link key={link.hreflang} rel="alternate" hrefLang={link.hreflang} href={link.href} />
+      ))}
       {/* og */}
       <meta property="og:type" content={props.type} />
       <meta property="og:title" content={props.title} />
       <meta property="og:description" content={props.description} />
       <meta property="og:url" content={props.url} />
       <meta property="og:site_name" content={CONFIG.blog.title} />
-      {CONFIG.lang && <meta property="og:locale" content={CONFIG.lang} />}
+      <meta property="og:locale" content={locale} />
       {props.image && <meta property="og:image" content={props.image} />}
       {/* twitter */}
       <meta name="twitter:title" content={props.title} />

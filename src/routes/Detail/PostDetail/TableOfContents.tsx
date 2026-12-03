@@ -1,9 +1,11 @@
 import styled from "@emotion/styled"
 import React, { useEffect, useState } from "react"
 import { TocItem } from "src/libs/utils/notion/toc"
+import { Lang, t } from "src/libs/i18n"
 
 type Props = {
   items: TocItem[]
+  lang: Lang
 }
 
 // Space kept above a heading when jumping to it, so the sticky header
@@ -14,7 +16,7 @@ const anchorOf = (id: string) => document.getElementById(id)
 
 // Outline of the post's headings, shown beside the post on wide screens.
 // The heading being read is highlighted as the page scrolls.
-const TableOfContents: React.FC<Props> = ({ items }) => {
+const TableOfContents: React.FC<Props> = ({ items, lang }) => {
   const [activeId, setActiveId] = useState<string | null>(null)
 
   useEffect(() => {
@@ -48,8 +50,8 @@ const TableOfContents: React.FC<Props> = ({ items }) => {
   }
 
   return (
-    <StyledWrapper aria-label="목차">
-      <div className="title">목차</div>
+    <StyledWrapper aria-label={t(lang, "toc")}>
+      <div className="title">{t(lang, "toc")}</div>
       <ol>
         {items.map((item) => (
           <li key={item.id} data-level={item.level}>

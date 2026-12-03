@@ -4,6 +4,8 @@ import { ExtendedRecordMap } from "notion-types"
 import { ReactElement, ReactNode } from "react"
 import type { TAdjacentPosts } from "src/libs/feed/adjacent"
 import type { TSeries } from "src/libs/feed/series"
+import type { Lang } from "src/libs/i18n"
+import type { TAlternates } from "src/libs/i18n/translations"
 
 // TODO: refactor types
 export type NextPageWithLayout<PageProps = {}> = NextPage<PageProps> & {
@@ -45,6 +47,9 @@ export type PostDetail = TPost & {
   adjacent?: TAdjacentPosts
   seriesNav?: TSeries | null
   metaDescription?: string
+  language: Lang
+  alternates: TAlternates | null
+  commentTerm: string
 }
 
 export type TPosts = TPost[]

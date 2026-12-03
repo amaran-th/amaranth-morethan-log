@@ -1,19 +1,22 @@
 import { CONFIG } from "site.config"
 import Tag from "src/components/Tag"
-import { TPost } from "src/types"
+import { PostDetail } from "src/types"
+import { dateLocale } from "src/libs/i18n"
+import LanguageToggle from "./LanguageToggle"
 import { formatDate } from "src/libs/utils"
 import Image from "next/image"
 import React from "react"
 import styled from "@emotion/styled"
 
 type Props = {
-  data: TPost
+  data: PostDetail
 }
 
 const PostHeader: React.FC<Props> = ({ data }) => {
   return (
     <StyledWrapper>
       <h1 className="title">{data.title}</h1>
+      <LanguageToggle alternates={data.alternates} current={data.language} />
       {data.type[0] !== "Paper" && (
         <nav>
           <div className="top">
@@ -35,12 +38,13 @@ const PostHeader: React.FC<Props> = ({ data }) => {
             <div className="date">
               {formatDate(
                 data?.date?.start_date || data.createdTime,
-                CONFIG.lang
+                dateLocale(data.language)
               )}
             </div>
           </div>
           <div className="mid">
-            {data.tags && (
+            {/* Tag pages exist only in Korean. */}
+            {data.tags && data.language === "ko" && (
               <div className="tags">
                 {data.tags.map((tag: string) => (
                   <Tag key={tag}>{tag}</Tag>
