@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { APIErrorCode, APIResponseError } from "@notionhq/client"
-import { appendBlocks, clearChildren, createThrottle, isRetryable } from "./notion"
+import { appendBlocks, clearChildren, createThrottle, isRetryable, uploadFile } from "./notion"
 
 const noSleep = async () => {}
 const para = (t: string, children?: any[]) => ({
@@ -177,4 +177,40 @@ test("a table with more than 100 rows is created in parts", async () => {
   const table = { object: "block", type: "table", table: { table_width: 1, has_column_header: false, has_row_header: false, children: Array(250).fill(row) } }
   await appendBlocks(api, run, "page", [table as any])
   assert.equal(count("page"), 251)
+})
+
+function uploadApi() {
+  const calls: { op: string; args: any }[] = []
+  const api: any = {
+    fileUploads: {
+      create: async (args: any) => (calls.push({ op: "create", args }), { id: "up1" }),
+      send: async (args: any) => (calls.push({ op: "send", args }), {}),
+      complete: async (args: any) => (calls.push({ op: "complete", args }), {}),
+    },
+  }
+  return { api, calls }
+}
+
+test("a small file is uploaded in one part", async () => {
+  const { api, calls } = uploadApi()
+  const run = createThrottle({ minIntervalMs: 0, sleep: noSleep })
+  const id = await uploadFile(api, run, { filename: "a.png", contentType: "image/png", data: Buffer.alloc(1000) })
+  assert.equal(id, "up1")
+  assert.deepEqual(calls.map((c) => c.op), ["create", "send"])
+  assert.equal(calls[0].args.mode, "single_part")
+})
+
+test("a file over 20MB is uploaded in 10MB parts", async () => {
+  const { api, calls } = uploadApi()
+  const run = createThrottle({ minIntervalMs: 0, sleep: noSleep })
+  const size = 25 * 1024 * 1024
+  await uploadFile(api, run, { filename: "v.mp4", contentType: "video/mp4", data: Buffer.alloc(size) })
+  assert.deepEqual(calls.map((c) => c.op), ["create", "send", "send", "send", "complete"])
+  assert.equal(calls[0].args.mode, "multi_part")
+  assert.equal(calls[0].args.number_of_parts, 3)
+  const sends = calls.filter((c) => c.op === "send")
+  assert.deepEqual(sends.map((c) => c.args.part_number), ["1", "2", "3"])
+  const sizes = await Promise.all(sends.map((c) => c.args.file.data.arrayBuffer().then((b: ArrayBuffer) => b.byteLength)))
+  assert.equal(sizes.reduce((a: number, b: number) => a + b, 0), size)
+  assert.deepEqual(calls[4].args, { file_upload_id: "up1" })
 })

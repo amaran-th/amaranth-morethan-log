@@ -127,16 +127,36 @@ export async function clearChildren(api: NotionApi, run: Run, blockId: string): 
   for (const id of ids) await run(() => api.blocks.delete({ block_id: id }))
 }
 
+// Notion takes up to 20MB in one request; larger files go up in 10MB parts.
+const SINGLE_PART_MAX = 20 * 1024 * 1024
+const PART_SIZE = 10 * 1024 * 1024
+
 export async function uploadFile(api: NotionApi, run: Run, file: LoadedFile): Promise<string> {
+  const blob = (data: Buffer) => new Blob([data], { type: file.contentType })
+  if (file.data.length <= SINGLE_PART_MAX) {
+    const created = await run(() =>
+      api.fileUploads.create({ mode: "single_part", filename: file.filename, content_type: file.contentType })
+    )
+    await run(() =>
+      api.fileUploads.send({ file_upload_id: created.id, file: { filename: file.filename, data: blob(file.data) } })
+    )
+    return created.id
+  }
+  const parts = Math.ceil(file.data.length / PART_SIZE)
   const created = await run(() =>
-    api.fileUploads.create({ mode: "single_part", filename: file.filename, content_type: file.contentType })
-  )
-  await run(() =>
-    api.fileUploads.send({
-      file_upload_id: created.id,
-      file: { filename: file.filename, data: new Blob([file.data], { type: file.contentType }) },
+    api.fileUploads.create({
+      mode: "multi_part", filename: file.filename, content_type: file.contentType, number_of_parts: parts,
     })
   )
+  for (let i = 0; i < parts; i++) {
+    const data = blob(file.data.subarray(i * PART_SIZE, (i + 1) * PART_SIZE))
+    await run(() =>
+      api.fileUploads.send({
+        file_upload_id: created.id, part_number: String(i + 1), file: { filename: file.filename, data },
+      })
+    )
+  }
+  await run(() => api.fileUploads.complete({ file_upload_id: created.id }))
   return created.id
 }
 
