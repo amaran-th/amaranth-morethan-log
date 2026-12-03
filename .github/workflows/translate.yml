@@ -1,0 +1,49 @@
+# Translates a Korean post into English when the Notion "발행하기" button is
+# pressed (src/pages/api/notion-webhook.ts sends the repository_dispatch).
+# Translation runs on Claude Code with the owner's subscription token.
+name: translate
+
+on:
+  repository_dispatch:
+    types: [translate-page]
+  workflow_dispatch:
+    inputs:
+      pageId:
+        description: Notion page id of the Korean post
+        required: true
+      force:
+        description: Overwrite an English page that was edited by hand
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: translate-${{ github.event.client_payload.pageId || inputs.pageId }}
+  cancel-in-progress: false
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install -g @anthropic-ai/claude-code@2.1.330
+      - name: Translate
+        env:
+          PAGE_ID: ${{ github.event.client_payload.pageId || inputs.pageId }}
+          FORCE: ${{ inputs.force && '--force' || '' }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_PAGE_ID: ${{ secrets.NOTION_PAGE_ID }}
+          TOKEN_FOR_REVALIDATE: ${{ secrets.TOKEN_FOR_REVALIDATE }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: npm run translate -- --page "$PAGE_ID" --apply $FORCE

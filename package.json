@@ -13,7 +13,9 @@
     "lint": "next lint",
     "test": "node --import tsx --test \"src/**/*.test.ts\"",
     "migrate": "tsx --env-file=.env scripts/migrate-legacy/index.ts",
-    "migrate:test": "node --import tsx --test \"scripts/migrate-legacy/**/*.test.ts\""
+    "migrate:test": "node --import tsx --test \"scripts/migrate-legacy/**/*.test.ts\"",
+    "translate": "tsx scripts/translate/index.ts",
+    "translate:test": "node --import tsx --test \"scripts/translate/**/*.test.ts\""
   },
   "dependencies": {
     "@emotion/react": "^11.11.1",

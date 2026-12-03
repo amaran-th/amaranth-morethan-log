@@ -1,6 +1,6 @@
 import dynamic from "next/dynamic"
 import { CONFIG } from "site.config"
-import { TPost } from "src/types"
+import { PostDetail } from "src/types"
 
 const UtterancesComponent = dynamic(
   () => {
@@ -10,13 +10,13 @@ const UtterancesComponent = dynamic(
 )
 
 type Props = {
-  data: TPost
+  data: PostDetail
 }
 
 const CommentBox: React.FC<Props> = ({ data }) => {
   return (
     <div>
-      {CONFIG.utterances.enable && <UtterancesComponent issueTerm={data.id} />}
+      {CONFIG.utterances.enable && <UtterancesComponent issueTerm={data.commentTerm} />}
     </div>
   )
 }

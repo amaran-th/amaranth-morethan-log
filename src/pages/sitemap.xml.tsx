@@ -3,6 +3,7 @@ import { CONFIG } from "site.config"
 import { getPosts } from "../apis/notion-client/getPosts"
 import { filterPosts } from "src/libs/utils/notion/filterPosts"
 import { feedPath } from "src/libs/feed"
+import { buildPostUrlEntries } from "src/libs/sitemap"
 
 export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   const posts = await getPosts()
@@ -34,14 +35,11 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
       <loc>${CONFIG.link}</loc>
       <lastmod>${new Date().toISOString()}</lastmod>
     </url>`,
-    ...validPosts.map(
-      (post) => `<url>
-        <loc>${CONFIG.link}/${encodeURIComponent(post.slug)}</loc>
-        <lastmod>${new Date(
-          post.date?.start_date || post.createdTime
-        ).toISOString()}</lastmod>
-      </url>`
-    ),
+    `<url>
+      <loc>${CONFIG.link}/en</loc>
+      <lastmod>${new Date().toISOString()}</lastmod>
+    </url>`,
+    ...buildPostUrlEntries(posts),
     ...listPaths.map(
       (path) => `<url>
         <loc>${CONFIG.link}${path}</loc>
@@ -50,7 +48,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   ]
 
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-  <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   ${urls.join("")}
   </urlset>`
 

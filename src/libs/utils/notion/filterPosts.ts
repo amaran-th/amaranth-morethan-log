@@ -1,8 +1,12 @@
 import { TPosts, TPostStatus, TPostType } from "src/types"
+import { Lang, postLang } from "src/libs/i18n"
 
 export type FilterPostsOptions = {
   acceptStatus?: TPostStatus[]
   acceptType?: TPostType[]
+  // Posts without a lang are Korean. English translations never mix into
+  // Korean lists, so callers ask for them explicitly.
+  lang?: Lang
 }
 
 const initialOption: FilterPostsOptions = {
@@ -18,7 +22,7 @@ export function filterPosts(
   posts: TPosts,
   options: FilterPostsOptions = initialOption
 ) {
-  const { acceptStatus = ["Public"], acceptType = ["Post"] } = options
+  const { acceptStatus = ["Public"], acceptType = ["Post"], lang = "ko" } = options
   const filteredPosts = posts
     // filter data
     .filter((post) => {
@@ -36,5 +40,6 @@ export function filterPosts(
       const postType = post.type[0]
       return acceptType.includes(postType)
     })
+    .filter((post) => postLang(post) === lang)
   return filteredPosts
 }
