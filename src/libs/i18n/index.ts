@@ -36,7 +36,7 @@ const DICTIONARY: Record<Lang, Record<I18nKey, string>> = {
     adjacentNav: "Previous and next posts",
     readInKorean: "한국어",
     readInEnglish: "English",
-    englishHomeTitle: `${CONFIG.blog.title} (English)`,
+    englishHomeTitle: "English posts",
     englishHomeDescription: "Development notes translated from Korean",
     koreanHome: "Korean home",
   },
