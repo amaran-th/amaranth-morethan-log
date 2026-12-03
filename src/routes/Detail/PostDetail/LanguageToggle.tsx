@@ -9,12 +9,12 @@ type Props = {
   current: Lang
 }
 
-// "한국어 | English" under the title, shown only when both versions exist.
+// "🇰🇷 한국어 | 🇺🇸 English" under the title, shown only when both versions exist.
 const LanguageToggle: React.FC<Props> = ({ alternates, current }) => {
   if (!alternates?.en) return null
-  const items: { lang: Lang; slug: string; label: string }[] = [
-    { lang: "ko", slug: alternates.ko, label: t(current, "readInKorean") },
-    { lang: "en", slug: alternates.en, label: t(current, "readInEnglish") },
+  const items: { lang: Lang; slug: string; label: string; flag: string }[] = [
+    { lang: "ko", slug: alternates.ko, label: t(current, "readInKorean"), flag: "🇰🇷" },
+    { lang: "en", slug: alternates.en, label: t(current, "readInEnglish"), flag: "🇺🇸" },
   ]
   return (
     <StyledWrapper aria-label="Language">
@@ -22,9 +22,13 @@ const LanguageToggle: React.FC<Props> = ({ alternates, current }) => {
         <React.Fragment key={item.lang}>
           {i > 0 && <span className="sep">|</span>}
           {item.lang === current ? (
-            <strong aria-current="page">{item.label}</strong>
+            <strong aria-current="page">
+              <Flag>{item.flag}</Flag>
+              {item.label}
+            </strong>
           ) : (
             <Link href={postPath(item.lang, item.slug)} hrefLang={item.lang} lang={item.lang}>
+              <Flag>{item.flag}</Flag>
               {item.label}
             </Link>
           )}
@@ -35,6 +39,12 @@ const LanguageToggle: React.FC<Props> = ({ alternates, current }) => {
 }
 
 export default LanguageToggle
+
+const Flag: React.FC<{ children: string }> = ({ children }) => (
+  <span className="flag" aria-hidden="true">
+    {children}
+  </span>
+)
 
 const StyledWrapper = styled.nav`
   display: flex;
@@ -47,6 +57,9 @@ const StyledWrapper = styled.nav`
   }
   a:hover {
     text-decoration: underline;
+  }
+  .flag {
+    margin-right: 0.25rem;
   }
   .sep {
     color: ${({ theme }) => theme.colors.gray8};
