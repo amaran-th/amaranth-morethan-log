@@ -29,6 +29,7 @@ const MetaConfig: React.FC<MetaConfigProps> = ({ canonical = true, locale = "ko_
       {alternates.map((link) => (
         <link key={link.hreflang} rel="alternate" hrefLang={link.hreflang} href={link.href} />
       ))}
+      <meta name="google-adsense-account" content="ca-pub-1344097825263008" />
       {/* og */}
       <meta property="og:type" content={props.type} />
       <meta property="og:title" content={props.title} />
