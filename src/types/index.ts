@@ -47,7 +47,6 @@ export type PostDetail = TPost & {
   adjacent?: TAdjacentPosts
   seriesNav?: TSeries | null
   metaDescription?: string
-  language: Lang
   alternates: TAlternates | null
   commentTerm: string
 }

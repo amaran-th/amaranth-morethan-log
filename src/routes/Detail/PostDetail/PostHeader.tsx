@@ -15,7 +15,6 @@ const PostHeader: React.FC<Props> = ({ data }) => {
   return (
     <StyledWrapper>
       <h1 className="title">{data.title}</h1>
-      <LanguageToggle alternates={data.alternates} current={data.language} />
       {data.type[0] !== "Paper" && (
         <nav>
           <div className="top">
